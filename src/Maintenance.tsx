@@ -67,8 +67,8 @@ export default function Maintenance() {
 
       const activeSet = new Set<string>(
         (records || [])
-          .filter((r: DataRecord) => !r.Date_out || r.Date_out.trim() === "")
-          .map((r: DataRecord) => r.VendorName)
+          .filter((r: DataRecord) => (!r.Date_out || r.Date_out.trim() === "") && (r.VendorName || r.stationName))
+          .map((r: DataRecord) => (r.VendorName || r.stationName) as string)
       );
       setInUseDevices(activeSet);
     } catch (err) {

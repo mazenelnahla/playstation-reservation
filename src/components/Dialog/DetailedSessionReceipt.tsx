@@ -43,10 +43,12 @@ export default function DetailedSessionReceipt({
   if (!open || !session) return null;
 
   // Calculate times, booked hours, overtime delay
-  const startTime = session.Date_in ? new Date(session.Date_in) : new Date();
-  const bookedHours = parseFloat(session.ModelName) || 1; // ModelName stores booked hours
+  const rawDateIn = session.Date_in || session.startTime;
+  const startTime = rawDateIn ? new Date(rawDateIn) : new Date();
+  const bookedHours = parseFloat(session.ModelName || "1") || 1; // ModelName stores booked hours
   const expectedEndMs = startTime.getTime() + bookedHours * 60 * 60 * 1000;
-  const endMs = session.Date_out ? new Date(session.Date_out).getTime() : Date.now();
+  const rawDateOut = session.Date_out || session.endTime;
+  const endMs = rawDateOut ? new Date(rawDateOut).getTime() : Date.now();
   const isOverdue = endMs > expectedEndMs;
   const overdueMinutes = isOverdue ? Math.floor((endMs - expectedEndMs) / (1000 * 60)) : 0;
   
@@ -100,14 +102,20 @@ export default function DetailedSessionReceipt({
 
   const handleConfirmCheckout = () => {
     const nowIso = new Date().toISOString();
+    const finalNotes = overdueMinutes > 0 
+      ? (isAr ? `تأخير ${overdueMinutes} دقيقة. الغرامة: ${delayPenaltyFee} ج.م. ${session.Notes || session.notes || ""}` : `Overdue by ${overdueMinutes} mins. Penalty: ${delayPenaltyFee} EGP. ${session.Notes || session.notes || ""}`)
+      : (session.Notes || session.notes || "");
+
     const updated: DataRecord = {
       ...session,
+      endTime: nowIso,
       Date_out: nowIso,
+      staffMember: loggedInEmployee,
       DoneBy: loggedInEmployee,
+      hourlyRate: String(grandTotal),
       MaintinancePrice: String(grandTotal),
-      Notes: overdueMinutes > 0 
-        ? (isAr ? `تأخير ${overdueMinutes} دقيقة. الغرامة: ${delayPenaltyFee} ج.م. ${session.Notes || ""}` : `Overdue by ${overdueMinutes} mins. Penalty: ${delayPenaltyFee} EGP. ${session.Notes || ""}`)
-        : session.Notes,
+      notes: finalNotes,
+      Notes: finalNotes,
     };
     onCheckout(updated);
   };
@@ -182,7 +190,7 @@ export default function DetailedSessionReceipt({
                 </div>
                 <div>
                   <span className="text-slate-400 light:text-slate-600 print:text-slate-600 block">{isAr ? "وقت البدء:" : "Start Time:"}</span>
-                  <strong className="text-slate-300 light:text-slate-800 print:text-black">{new Date(session.Date_in).toLocaleTimeString(isAr ? 'ar-EG' : [], { hour: '2-digit', minute: '2-digit' })}</strong>
+                  <strong className="text-slate-300 light:text-slate-800 print:text-black">{startTime.toLocaleTimeString(isAr ? 'ar-EG' : [], { hour: '2-digit', minute: '2-digit' })}</strong>
                 </div>
                 <div>
                   <span className="text-slate-400 light:text-slate-600 print:text-slate-600 block">{isAr ? "الموظف المسجل (الشفت):" : "Registered Employee (Shift):"}</span>

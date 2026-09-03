@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Gamepad2, Clock, AlertCircle, Coffee, DollarSign, Bell, CheckCircle, Flame, Monitor, Tv, Wrench, AlertTriangle } from "lucide-react";
+import { Gamepad2, Coffee, CheckCircle, Tv, Wrench } from "lucide-react";
 import { DataRecord, fetchMaintenanceLogs, MaintenanceLog } from "../DataHandle/storage";
 import DetailedSessionReceipt from "./Dialog/DetailedSessionReceipt";
 import AddSnackDialog from "./Dialog/AddSnackDialog";
@@ -13,7 +13,7 @@ interface StationGridProps {
   onOpenNewSession?: () => void;
 }
 
-export default function StationGrid({ sessions, onRefresh, onSaveOut, onOpenNewSession }: StationGridProps) {
+export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationGridProps) {
   const { t } = useLanguage();
   const [activeReceiptSession, setActiveReceiptSession] = useState<DataRecord | null>(null);
   const [snackSession, setSnackSession] = useState<DataRecord | null>(null);
@@ -61,8 +61,9 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onOpenNewS
   // Play audio alert chime when 5 minutes remain
   useEffect(() => {
     activeSessions.forEach((session) => {
-      const startTime = session.Date_in ? new Date(session.Date_in).getTime() : Date.now();
-      const bookedHours = parseFloat(session.ModelName) || 1;
+      const rawDateIn = session.Date_in || session.startTime;
+      const startTime = rawDateIn ? new Date(rawDateIn).getTime() : Date.now();
+      const bookedHours = parseFloat(session.ModelName || "1") || 1;
       const durationMs = bookedHours * 60 * 60 * 1000;
       const remainingMs = startTime + durationMs - Date.now();
       const isWarning5Mins = remainingMs > 0 && remainingMs <= 5 * 60 * 1000;
@@ -171,8 +172,9 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onOpenNewS
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredSessions.map((session: DataRecord) => {
-            const startTime = session.Date_in ? new Date(session.Date_in).getTime() : Date.now();
-            const bookedHours = parseFloat(session.ModelName) || 1;
+            const rawDateIn = session.Date_in || session.startTime;
+            const startTime = rawDateIn ? new Date(rawDateIn).getTime() : Date.now();
+            const bookedHours = parseFloat(session.ModelName || "1") || 1;
             const durationMs = bookedHours * 60 * 60 * 1000;
             const expectedEndMs = startTime + durationMs;
             const remainingMs = expectedEndMs - Date.now();
@@ -284,9 +286,9 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut, onOpenNewS
           open={!!activeReceiptSession}
           onOpenChange={(op) => !op && setActiveReceiptSession(null)}
           session={activeReceiptSession}
-          onCheckout={(updated) => {
-            onSaveOut(updated);
+          onCheckout={async (updated) => {
             setActiveReceiptSession(null);
+            await onSaveOut(updated);
             onRefresh();
           }}
         />

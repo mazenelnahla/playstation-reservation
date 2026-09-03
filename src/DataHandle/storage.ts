@@ -154,7 +154,12 @@ export async function deleteMenuItem(id: number): Promise<boolean> {
 export async function fetchSessionOrders(recordId: number): Promise<SessionOrder[]> {
   try {
     const res = await fetch(`${API_URL}/orders/${recordId}`);
-    return await res.json();
+    if (!res.ok) {
+      console.error("[storage.fetchSessionOrders] Error status:", res.status);
+      return [];
+    }
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
   } catch (err) {
     console.error("[storage.fetchSessionOrders] Failed:", err);
     return [];

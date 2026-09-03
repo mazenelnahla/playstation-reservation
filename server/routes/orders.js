@@ -6,9 +6,9 @@ const router = express.Router();
 const getOrdersHandler = (req, res) => {
   try {
     const db = getDb();
-    const targetId = req.params.sessionId || req.params.recordId;
-    const orders = db.prepare("SELECT * FROM sessionOrders WHERE sessionId = ? OR recordId = ? ORDER BY id ASC").all(targetId, targetId);
-    res.json(orders.map((o) => ({ ...o, recordId: o.sessionId || o.recordId, sessionId: o.sessionId || o.recordId })));
+    const targetId = Number(req.params.sessionId || req.params.recordId);
+    const orders = db.prepare("SELECT * FROM sessionOrders WHERE sessionId = ? ORDER BY id ASC").all(targetId);
+    res.json(orders.map((o) => ({ ...o, recordId: o.sessionId, sessionId: o.sessionId })));
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -20,9 +20,9 @@ router.post("/", (req, res) => {
   try {
     const db = getDb();
     const { recordId, sessionId, itemName, quantity, price } = req.body;
-    const targetId = sessionId || recordId;
-    const qtyToAdd = quantity || 1;
-    const existing = db.prepare("SELECT * FROM sessionOrders WHERE (sessionId = ? OR recordId = ?) AND itemName = ?").get(targetId, targetId, itemName);
+    const targetId = Number(sessionId || recordId);
+    const qtyToAdd = Number(quantity) || 1;
+    const existing = db.prepare("SELECT * FROM sessionOrders WHERE sessionId = ? AND itemName = ?").get(targetId, itemName);
     if (existing) {
       const newQty = existing.quantity + qtyToAdd;
       db.prepare("UPDATE sessionOrders SET quantity = ? WHERE id = ?").run(newQty, existing.id);

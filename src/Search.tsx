@@ -94,7 +94,7 @@ function includesAllFields(item: RecordItem, q: string) {
   return blob.includes(needle);
 }
 
-function withinDateRange(dateStr: string, from: string, to: string) {
+function withinDateRange(dateStr?: string, from?: string, to?: string) {
   if (!from && !to) return true;
   if (!dateStr) return false;
   const d = new Date(dateStr);
@@ -213,8 +213,10 @@ export default function SearchPage() {
       )
       .slice();
     arr.sort((a, b) => {
-      const da = new Date(a.Date_in).getTime();
-      const db = new Date(b.Date_in).getTime();
+      const dateA = a.Date_in || a.startTime;
+      const dateB = b.Date_in || b.startTime;
+      const da = dateA ? new Date(dateA).getTime() : 0;
+      const db = dateB ? new Date(dateB).getTime() : 0;
       return db - da;
     });
     return arr;

@@ -75,6 +75,7 @@ export async function initializeDatabase() {
     CREATE TABLE IF NOT EXISTS sessionOrders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       sessionId INTEGER NOT NULL,
+      recordId INTEGER DEFAULT 0,
       itemName TEXT NOT NULL,
       quantity INTEGER NOT NULL,
       price REAL NOT NULL,
@@ -124,10 +125,16 @@ export async function initializeDatabase() {
 
     if (tables.includes("sessionOrders")) {
       const orderCols = database.prepare("PRAGMA table_info(sessionOrders)").all().map((c) => c.name);
-      if (orderCols.includes("recordId") && !orderCols.includes("sessionId")) {
+      if (!orderCols.includes("sessionId")) {
         database.exec("ALTER TABLE sessionOrders ADD COLUMN sessionId INTEGER DEFAULT 0;");
-        database.exec("UPDATE sessionOrders SET sessionId = recordId WHERE sessionId = 0;");
       }
+      if (!orderCols.includes("recordId")) {
+        database.exec("ALTER TABLE sessionOrders ADD COLUMN recordId INTEGER DEFAULT 0;");
+      }
+      database.exec(`
+        UPDATE sessionOrders SET sessionId = recordId WHERE (sessionId IS NULL OR sessionId = 0) AND recordId > 0;
+        UPDATE sessionOrders SET recordId = sessionId WHERE (recordId IS NULL OR recordId = 0) AND sessionId > 0;
+      `);
     }
   } catch (e) {
     console.warn("Migration warning:", e);

@@ -230,7 +230,7 @@ export default function PrintTable({
                         {r.CustomerPhoneNumber && (
                           <button
                             onClick={() =>
-                              copyToClipboard(r.CustomerPhoneNumber, r.id)
+                              copyToClipboard(r.CustomerPhoneNumber!, r.id)
                             }
                             className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded hover:bg-slate-700 light:hover:bg-slate-200 no-print text-slate-400 hover:text-white"
                             title="Copy Phone Number"
