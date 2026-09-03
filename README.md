@@ -1,6 +1,6 @@
 # 🎮 PlayStation Lounge & Reservation Management System
 
-A comprehensive management system built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and an **Express / SQLite backend** designed specifically for PlayStation gaming halls, lounges, and gaming cafes.
+A full-featured, professional management and point-of-sale system built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and an **Express / SQLite backend** (with **Electron** desktop support), designed specifically for PlayStation gaming halls, lounges, and gaming cafes.
 
 ---
 
@@ -14,21 +14,43 @@ A comprehensive management system built with **React**, **TypeScript**, **Vite**
 
 ---
 
-## ✨ Features
+## ✨ Key Features
 
-- **🎮 Active Gaming Sessions Tracker**: Real-time live countdown timers, 5-minute notifications & delay fee tracking.
-- **🏷️ Dynamic Station Categories**: Support for PS5, VIP Rooms, VR, PS4, and custom categories.
-- **💰 Automatic Billing & Rate Calculation**: Track single/multi-player rates, snacks/vendor orders, and custom session extensions.
-- **📄 Printable Landscape Reports**: Format and export custom filtered session tables to A4 landscape reports ready for printing.
-- **💾 Dual Storage Architecture**: Operates with an Express + SQLite backend for reliable data storage with fallback client capabilities.
-- **🎨 Dark Mode UI**: Modern dark theme with Tailwind CSS, glassmorphism UI elements, and responsive layout.
+- **🎮 Real-Time Active Sessions Tracker**:
+  - Live per-second countdown timers.
+  - Audio and visual alerts when 5 minutes remain.
+  - Automatic overdue detection and customizable delay penalty calculations.
+
+- **🍿 Snacks, Drinks & Orders System**:
+  - Attach snacks and cafeteria items directly to active sessions or sales logs.
+  - Track order quantities, itemized totals, and session receipts.
+
+- **🏷️ Dynamic Station & Device Management**:
+  - Full support for PS5, PS4, VIP Rooms, VR, and custom station categories.
+  - Custom hourly rates per device type with admin configuration.
+
+- **🔧 Maintenance & Device Status Tracking**:
+  - Log station repairs, technician notes, maintenance costs, and active device tracking.
+
+- **📄 Printable Receipts & Landscape Reports**:
+  - Detailed session receipt modals with Arabic/English print styles.
+  - Export custom-filtered session logs and records to A4 landscape reports ready for printing.
+
+- **🌐 Multilingual & Theme Support**:
+  - Full Arabic (RTL) & English (LTR) language toggle.
+  - Dark & Light theme switcher.
+
+- **💾 Dual Storage & Desktop Support**:
+  - Express + SQLite (`better-sqlite3`) backend for persistence.
+  - Desktop-ready with **Electron** packaging support.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React
-- **Backend**: Node.js, Express, SQLite3 (`better-sqlite3`)
+- **Backend / DB**: Node.js, Express, SQLite3 (`better-sqlite3`)
+- **Desktop**: Electron, Electron Builder
 - **Utilities**: `date-fns`, `uuid`, `clsx`, `tailwind-merge`
 
 ---
@@ -44,6 +66,8 @@ npm install
 ### 2. Run Application (Full Stack: Client + Server)
 
 ```bash
+npm start
+# or
 npm run dev:full
 ```
 
@@ -52,10 +76,13 @@ npm run dev:full
 
 ### Additional Scripts
 
-- `npm run dev` - Launch Vite development server only
-- `npm run server` - Launch Express backend server only
-- `npm run build` - Build production bundle
-- `npm run preview` - Preview production build locally
+- `npm start` / `npm run start` — Launch both the Express server & Vite client concurrently
+- `npm run dev:full` — Launch both backend & frontend servers
+- `npm run dev` — Launch Vite development server only
+- `npm run server` — Launch Express backend server only
+- `npm run electron:dev` — Launch with Electron desktop wrapper in development
+- `npm run build` — Build web production bundle
+- `npm run electron:build` — Package desktop application with Electron Builder
 
 ---
 
