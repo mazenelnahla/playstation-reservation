@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion";
 import { isValid } from "date-fns";
 import {
-  Award,
   Calendar,
   CalendarRange,
   ChevronDown,
@@ -11,7 +10,6 @@ import {
   DollarSign,
   Gamepad2,
   Layers,
-  Plus,
   Receipt,
   Search as SearchIcon,
   Trash2,
@@ -19,8 +17,6 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  Check,
-  Copy,
   Filter,
   X,
 } from "lucide-react";
@@ -268,7 +264,7 @@ export default function Reports() {
                 setSelectedMonth(e.target.value);
                 setPage(0);
               }}
-              className="bg-transparent text-white light:text-slate-900 text-xs sm:text-sm font-semibold border-none outline-none cursor-pointer focus:ring-0"
+              className="app-shell-bare-input bg-transparent text-white light:text-slate-900 text-xs sm:text-sm font-semibold border-none outline-none cursor-pointer focus:ring-0"
             >
               <option value="ALL" className="bg-slate-900 light:bg-white text-white light:text-slate-900">
                 {isAr ? "كل الشهور" : "All Months"}

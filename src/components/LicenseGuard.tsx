@@ -109,7 +109,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
 
   if (status === null) {
     return (
-      <div className="min-h-screen bg-[#121110] text-stone-300 flex items-center justify-center font-sans">
+      <div className="min-h-screen bg-[#f5f3ee] text-stone-600 flex items-center justify-center font-sans">
         <div className="animate-pulse text-sm">Verifying subscription license...</div>
       </div>
     );
@@ -123,13 +123,13 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
   const isSwitchMode = status.licensed && showModal;
 
   const dialogCard = (
-    <div className="w-full max-w-md rounded-2xl border border-stone-700/80 bg-[#1c1b19] p-6 sm:p-8 space-y-6 relative">
+    <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white shadow-xl p-4 sm:p-5 space-y-4 relative">
       {isSwitchMode && (
         <button
           type="button"
           onClick={() => setShowModal(false)}
           aria-label="Close"
-          className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800 transition-colors"
+          className="absolute top-4 right-4 p-1.5 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition-colors"
         >
           <X className="h-4 w-4" />
         </button>
@@ -138,8 +138,8 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
           <div
             className={`p-2.5 rounded-xl border shrink-0 ${
               isExpired
-                ? "bg-amber-500/15 border-amber-500/30 text-amber-400"
-                : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                ? "bg-amber-50 border-amber-200 text-amber-600"
+                : "bg-emerald-50 border-emerald-200 text-emerald-600"
             }`}
           >
             {isExpired ? (
@@ -149,10 +149,10 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
             )}
           </div>
           <div className="space-y-1">
-            <h1 className="text-xl font-semibold text-white tracking-tight">
+            <h1 className="text-xl font-semibold text-stone-900 tracking-tight">
               {isExpired ? "Subscription Expired" : "Activate Subscription"}
             </h1>
-            <p className="text-xs leading-relaxed text-stone-300">
+            <p className="text-xs leading-relaxed text-stone-600">
               {isExpired
                 ? "Sorry, the licence expired. Contact support for a new licence."
                 : "Enter your subscription license key to unlock PlayStation Lounge Manager."}
@@ -160,26 +160,9 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        <div className="rounded-xl border border-stone-700/80 bg-[#252320] p-3.5 space-y-2">
-          <div className="flex items-center justify-between text-xs text-stone-300">
-            <span className="font-medium">Machine ID</span>
-            <button
-              type="button"
-              onClick={handleCopyMachineId}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-stone-700/70 hover:bg-stone-700 px-2.5 py-1 text-emerald-300 hover:text-emerald-200 transition-colors"
-            >
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied ? "Copied" : "Copy"}</span>
-            </button>
-          </div>
-          <div className="font-mono text-sm text-white tracking-wider select-all break-all">
-            {status.machineId}
-          </div>
-        </div>
-
-        <form onSubmit={handleActivate} className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-xs font-medium text-stone-200">
+        <form onSubmit={handleActivate} className="space-y-3">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-stone-700">
               Subscription Plan
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -188,10 +171,10 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
                   key={plan}
                   type="button"
                   onClick={() => setSelectedPlan(plan)}
-                  className={`py-2.5 rounded-xl border text-xs font-semibold transition-all ${
+                  className={`py-2 rounded-xl border text-xs font-semibold transition-all ${
                     selectedPlan === plan
-                      ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
-                      : "border-stone-700 bg-[#252320] text-stone-300 hover:bg-[#2d2a26] hover:text-white hover:border-stone-600"
+                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                      : "border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-900 hover:border-stone-300"
                   }`}
                 >
                   {plan}
@@ -200,38 +183,38 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/25 p-3.5 space-y-2">
-            <div className="flex items-center justify-between text-xs text-slate-300">
-              <span className="font-medium text-emerald-300">Request Code (Send to Seller)</span>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-1">
+            <div className="flex items-center justify-between text-xs text-stone-600">
+              <span className="font-medium text-emerald-800">Request Code (Send to Seller)</span>
               <button
                 type="button"
                 onClick={handleCopyRequestCode}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 px-2.5 py-1 text-emerald-300 hover:text-emerald-200 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1 text-emerald-800 transition-colors"
               >
                 {copiedRequest ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copiedRequest ? "Copied" : "Copy"}</span>
               </button>
             </div>
-            <div className="font-mono text-sm text-white tracking-wider select-all break-all">
+            <div className="font-mono text-sm text-stone-900 tracking-wider select-all break-all">
               {requestCode}
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-stone-200">
+            <label className="block text-xs font-medium text-stone-700">
               License Key
             </label>
             <textarea
-              rows={3}
+              rows={2}
               value={licenseKey}
               onChange={(e) => setLicenseKey(e.target.value)}
               placeholder="PS1.eyJrIjoi..."
-              className="w-full rounded-xl border border-stone-700 bg-[#141311] px-3.5 py-2.5 text-sm font-mono text-stone-100 placeholder-stone-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
             />
           </div>
 
           {error && (
-            <div className="rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-200">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
               {error}
             </div>
           )}
@@ -239,7 +222,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-stone-950 transition-all"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-white transition-all"
           >
             <Sparkles className="h-4 w-4" />
             <span>{submitting ? "Activating..." : "Activate License"}</span>
@@ -252,7 +235,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
     return (
       <>
         {children}
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm text-stone-100 flex items-center justify-center p-4 font-sans overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm text-stone-900 flex items-center justify-center p-4 font-sans overflow-y-auto">
           {dialogCard}
         </div>
       </>
@@ -260,7 +243,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#121110] text-stone-100 flex items-center justify-center p-4 font-sans">
+    <div className="min-h-screen bg-[#f5f3ee] text-stone-900 flex items-center justify-center p-4 font-sans">
       {dialogCard}
     </div>
   );
