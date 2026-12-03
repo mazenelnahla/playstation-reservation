@@ -155,7 +155,7 @@ export function HeaderNavbar({
 
         <NavLink to="/" className="flex items-center gap-2 min-w-0">
           <Gamepad2 className="h-5 w-5 text-emerald-400 shrink-0" />
-          <span className="text-sm font-semibold tracking-tight truncate hidden sm:inline">
+          <span className="text-sm font-semibold tracking-tight truncate">
             {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
           </span>
         </NavLink>
@@ -240,29 +240,6 @@ export function HeaderNavbar({
 
         <button
           type="button"
-          onClick={toggleLanguage}
-          className="app-shell-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium"
-          title={isAr ? "Switch to English" : "التبديل إلى العربية"}
-        >
-          <Globe className="h-4 w-4" />
-          <span className="hidden sm:inline">{isAr ? "EN" : "AR"}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={toggleTheme}
-          className="app-shell-btn p-2 rounded-xl"
-          title={theme === "dark" ? "Light mode" : "Dark mode"}
-        >
-          {theme === "dark" ? (
-            <Sun className="h-4 w-4 text-amber-400" />
-          ) : (
-            <Moon className="h-4 w-4" />
-          )}
-        </button>
-
-        <button
-          type="button"
           onClick={onToggleRightPanel}
           data-active={rightPanelOpen ? "true" : "false"}
           className="app-shell-btn hidden xl:flex p-2 rounded-xl"
@@ -317,6 +294,49 @@ export function HeaderNavbar({
               <button
                 type="button"
                 onClick={() => {
+                  toggleLanguage();
+                  setProfileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
+              >
+                <span className="flex items-center gap-2.5">
+                  <Globe className="h-3.5 w-3.5" />
+                  <span>{isAr ? "اللغة" : "Language"}</span>
+                </span>
+                <span className="text-[11px] font-semibold text-[var(--shell-text-muted)]">
+                  {isAr ? "EN" : "AR"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  toggleTheme();
+                  setProfileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
+              >
+                <span className="flex items-center gap-2.5">
+                  {theme === "dark" ? (
+                    <Sun className="h-3.5 w-3.5 text-amber-400" />
+                  ) : (
+                    <Moon className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {theme === "dark"
+                      ? isAr
+                        ? "الوضع الفاتح"
+                        : "Light Mode"
+                      : isAr
+                        ? "الوضع الداكن"
+                        : "Dark Mode"}
+                  </span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
                   setProfileMenuOpen(false);
                   onLogout();
                 }}
@@ -334,12 +354,12 @@ export function HeaderNavbar({
 }
 
 export function MobileBottomNavbar() {
-  const { t } = useLanguage();
+  const { language } = useLanguage();
+  const isAr = language === "ar";
   const links = [
-    { to: "/", label: t("jobs"), Icon: Gamepad2, end: true },
-    { to: "/Search", label: t("archiveTable"), Icon: Archive },
-    { to: "/Profits", label: t("profits"), Icon: TrendingUp },
-    { to: "/Maintenance", label: t("maintenanceNav"), Icon: Wrench },
+    { to: "/", label: isAr ? "الأجهزة" : "Stations", Icon: Gamepad2, end: true },
+    { to: "/Reports", label: isAr ? "المالية" : "Reports", Icon: TrendingUp },
+    { to: "/Maintenance", label: isAr ? "الصيانة" : "Repair", Icon: Wrench },
   ];
 
   return (
@@ -350,7 +370,7 @@ export function MobileBottomNavbar() {
           to={to}
           end={end}
           className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-medium transition-colors ${
+            `flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium transition-colors ${
               isActive
                 ? "text-[var(--shell-active-accent)]"
                 : "text-[var(--shell-text-muted)]"
@@ -358,7 +378,7 @@ export function MobileBottomNavbar() {
           }
         >
           <Icon className="h-4 w-4" />
-          <span className="truncate max-w-[72px]">{label}</span>
+          <span className="whitespace-nowrap">{label}</span>
         </NavLink>
       ))}
     </nav>

@@ -9,10 +9,19 @@ export function getLicenseStatus() {
   const db = getDb();
   const row = db.prepare("SELECT * FROM app_license WHERE id = 1").get();
 
-  if (!row) {
+  if (!row || !row.licenseKey || !row.licenseKey.trim()) {
     return {
       licensed: false,
       status: "missing",
+      machineId,
+    };
+  }
+
+  const verification = verifyLicenseKey(row.licenseKey, machineId);
+  if (!verification.valid) {
+    return {
+      licensed: false,
+      status: verification.reason?.toLowerCase().includes("expired") ? "expired" : "missing",
       machineId,
     };
   }

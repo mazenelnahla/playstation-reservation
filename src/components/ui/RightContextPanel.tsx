@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Gamepad2, KeyRound, Wrench, X } from "./Icons";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAppShell } from "../../context/AppShellContext";
-import type { LicenseStatus } from "../LicenseGuard";
+import { openLicenseDialog, type LicenseStatus } from "../LicenseGuard";
 
 export interface ShellStationSummary {
   totalStations: number;
@@ -118,15 +118,24 @@ export function RightContextPanel({
                         {summary.license.planName || "Active"}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[var(--shell-text-muted)]">
-                      {summary.license.daysRemaining !== null &&
-                      summary.license.daysRemaining !== undefined
-                        ? isAr
-                          ? `متبقي ${summary.license.daysRemaining} يوم`
-                          : `${summary.license.daysRemaining} days remaining`
-                        : isAr
-                          ? "ترخيص مدى الحياة"
-                          : "Lifetime license"}
+                    <div className="flex items-center justify-between pt-1">
+                      <div className="text-[11px] text-[var(--shell-text-muted)]">
+                        {summary.license.daysRemaining !== null &&
+                        summary.license.daysRemaining !== undefined
+                          ? isAr
+                            ? `متبقي ${summary.license.daysRemaining} يوم`
+                            : `${summary.license.daysRemaining} days remaining`
+                          : isAr
+                            ? "ترخيص مدى الحياة"
+                            : "Lifetime license"}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={openLicenseDialog}
+                        className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                      >
+                        {isAr ? "تغيير الخطة" : "Switch Plan"}
+                      </button>
                     </div>
                   </div>
                 )}

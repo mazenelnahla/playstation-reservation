@@ -1,7 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import HomePage from "./Home";
-import SearchPage from "./Search";
 import AdminPage from "./Admin";
 import Login from "./Login";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
@@ -19,7 +18,7 @@ applyThemePreference();
 
 import NotFound from "./NotFound";
 import Profile from "./Profile";
-import ProfitsPage from "./Profits";
+import ReportsPage from "./Reports";
 import MaintenancePage from "./Maintenance";
 
 // Protected Route Component (only accessible when logged in)
@@ -96,8 +95,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                   <Layout>
                     <Routes>
                       <Route path="/" element={<HomePage />} />
-                      <Route path="/Search" element={<SearchPage />} />
-                      <Route path="/Profits" element={<ProfitsPage />} />
+                      <Route path="/Reports" element={<ReportsPage />} />
                       <Route path="/Maintenance" element={<MaintenancePage />} />
                       <Route path="/Profile" element={<Profile />} />
                       <Route

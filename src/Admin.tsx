@@ -546,8 +546,8 @@ export default function AdminPage() {
             </form>
           </div>
 
-          <div className="lg:col-span-2 rounded-2xl border border-red-500/30 bg-red-950/20 p-5 space-y-3">
-            <h2 className="text-base font-semibold text-red-400 flex items-center gap-2">
+          <div className="lg:col-span-2 rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 space-y-3">
+            <h2 className="text-base font-semibold text-red-400 light:text-red-700 flex items-center gap-2">
               <AlertTriangle className="h-4 w-4" />
               <span>{isAr ? "منطقة الخطر" : "Danger Zone"}</span>
             </h2>
@@ -562,7 +562,7 @@ export default function AdminPage() {
                 value={techPassword}
                 onChange={(e) => setTechPassword(e.target.value)}
                 placeholder={isAr ? "كلمة مرور الإدارة" : "Tech Password"}
-                className="flex-1 rounded-xl border border-red-500/30 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                className="flex-1 rounded-xl border border-red-500/30 light:border-red-300 bg-[var(--shell-workspace)] light:bg-white light:text-slate-900 px-3 py-2 text-sm"
               />
               <button
                 type="button"
@@ -572,7 +572,7 @@ export default function AdminPage() {
                 {isAr ? "إعادة تعيين" : "Reset Database"}
               </button>
             </div>
-            {resetMsg && <div className="text-xs text-amber-400">{resetMsg}</div>}
+            {resetMsg && <div className="text-xs text-amber-400 light:text-amber-700">{resetMsg}</div>}
           </div>
         </div>
       )}

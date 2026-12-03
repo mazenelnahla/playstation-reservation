@@ -8,7 +8,22 @@ function getArg(name, fallback) {
   return fallback;
 }
 
-const plan = getArg("plan", "Monthly");
+// Support `--code REQ-MONTHLY-XXXX` or positional `REQ-MONTHLY-XXXX`
+const positionalCode = args.find((a) => !a.startsWith("--") && a.toUpperCase().startsWith("REQ-"));
+const requestCode = getArg("code", positionalCode || "");
+
+let parsedPlan = "";
+let parsedMachine = "";
+if (requestCode) {
+  const match = requestCode.trim().match(/^REQ-([A-Z]+)-(.+)$/i);
+  if (match) {
+    const rawPlan = match[1].toLowerCase();
+    parsedPlan = rawPlan.charAt(0).toUpperCase() + rawPlan.slice(1);
+    parsedMachine = match[2].trim().toUpperCase();
+  }
+}
+
+const plan = getArg("plan", parsedPlan || "Monthly");
 const planDefaults = {
   weekly: 7,
   monthly: 30,
@@ -18,7 +33,7 @@ const planDefaults = {
 const defaultDays = planDefaults[plan.toLowerCase()] ?? 30;
 const days = Number(getArg("days", String(defaultDays)));
 const customer = getArg("customer", "");
-const machine = getArg("machine", "");
+const machine = getArg("machine", parsedMachine);
 
 const payload = {
   k: crypto.randomBytes(4).toString("hex").toUpperCase(),

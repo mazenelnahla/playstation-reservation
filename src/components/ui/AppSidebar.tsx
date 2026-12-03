@@ -81,15 +81,10 @@ export function AppSidebar({
       badge: activeSessionsCount > 0 ? activeSessionsCount : undefined,
       end: true,
     },
-    {
-      to: "/Search",
-      label: t("archiveTable"),
-      Icon: Archive,
-    },
   ];
 
   const operationsItems: NavItemConfig[] = [
-    { to: "/Profits", label: t("profits"), Icon: TrendingUp },
+    { to: "/Reports", label: isAr ? "المالية والأرشيف" : "Finance & History", Icon: Archive },
     { to: "/Maintenance", label: t("maintenanceNav"), Icon: Wrench },
   ];
 
