@@ -194,9 +194,6 @@ export default function Profits() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shrink-0">
-              <TrendingUp className="w-6 h-6" />
-            </div>
             <div>
               <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">{t("profitsTitle")}</h1>
               <p className="text-xs text-slate-400 light:text-slate-500">
@@ -257,7 +254,7 @@ export default function Profits() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-900 light:from-emerald-50 light:to-white border border-emerald-500/30 light:border-emerald-300 p-6 shadow-xl"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-emerald-500/30 light:border-emerald-300 p-6 shadow-xl"
         >
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <DollarSign className="w-24 h-24 text-emerald-400 light:text-emerald-600" />
@@ -296,7 +293,7 @@ export default function Profits() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, delay: 0.05 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950/80 via-slate-900 to-slate-900 light:from-blue-50 light:to-white border border-blue-500/30 light:border-blue-300 p-6 shadow-xl"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-blue-500/30 light:border-blue-300 p-6 shadow-xl"
         >
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <Calendar className="w-24 h-24 text-blue-400 light:text-blue-600" />
@@ -335,7 +332,7 @@ export default function Profits() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, delay: 0.1 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/80 via-slate-900 to-slate-900 light:from-purple-50 light:to-white border border-purple-500/30 light:border-purple-300 p-6 shadow-xl"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-purple-500/30 light:border-purple-300 p-6 shadow-xl"
         >
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <Award className="w-24 h-24 text-purple-400 light:text-purple-600" />
@@ -570,7 +567,7 @@ export default function Profits() {
                       {/* Progress Bar */}
                       <div className="w-full bg-slate-700/50 light:bg-slate-200 h-2 rounded-full overflow-hidden my-2">
                         <div
-                          className="bg-gradient-to-r from-blue-500 to-emerald-400 h-full rounded-full transition-all duration-500"
+                          className="bg-emerald-500 h-full rounded-full transition-all duration-500"
                           style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
                         />
                       </div>

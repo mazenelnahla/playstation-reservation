@@ -224,9 +224,9 @@ export default function AddSnackDialog({
                           onChange={(e) => setNewItemCategory(e.target.value)}
                           className="w-full h-8 text-xs bg-slate-800 light:bg-slate-50 border border-white/10 light:border-slate-300 rounded-md px-2 text-white light:text-slate-900 outline-none"
                         >
-                          <option value="Beverage" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Beverage ☕</option>
-                          <option value="Snack" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Snack 🥨</option>
-                          <option value="Other" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Other 🛒</option>
+                          <option value="Beverage" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Beverage </option>
+                          <option value="Snack" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Snack </option>
+                          <option value="Other" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Other </option>
                         </select>
                       </div>
                       <div>

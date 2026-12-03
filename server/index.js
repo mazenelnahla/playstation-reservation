@@ -1,10 +1,11 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { dbPath } from "./db.js";
-import { dbLockMiddleware } from "./middleware/dbLock.js";
+import { dbPath, checkIsDbInitialized, initializeDatabase } from "./db.js";
+import { licenseGuardMiddleware } from "./middleware/licenseGuard.js";
 
 import dbRouter from "./routes/db.js";
+import licenseRouter from "./routes/license.js";
 import sessionsRouter from "./routes/sessions.js";
 import stationsRouter from "./routes/stations.js";
 import menuRouter from "./routes/menu.js";
@@ -25,8 +26,16 @@ app.use(express.json());
 // Routes exempt from DB initialization lock
 app.use("/api/db", dbRouter);
 
-// DB lock guard middleware for all other API endpoints
-app.use(dbLockMiddleware);
+// Auto-initialize database on startup if missing
+if (!checkIsDbInitialized()) {
+  await initializeDatabase();
+}
+
+// License routes (exempt from license guard)
+app.use("/api/license", licenseRouter);
+
+// Subscription license guard middleware
+app.use(licenseGuardMiddleware);
 
 // API Routes
 app.use("/api", sessionsRouter);

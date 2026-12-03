@@ -1,0 +1,22 @@
+/* Dark theme styles */
+
+button.primary:hover:not(:disabled),
+button.bg-emerald-600:hover:not(:disabled),
+button.bg-emerald-500:hover:not(:disabled),
+aside button.bg-emerald-600:hover:not(:disabled),
+aside a.bg-emerald-600:hover {
+  background-color: #047857 !important;
+}
+
+:root {
+  --staff-surface: #161513;
+  --staff-raised: #22201d;
+  --staff-border: rgba(235, 228, 218, 0.12);
+  --staff-muted: #8b847a;
+  --staff-label: #a39c92;
+}
+
+.staff-dashboard {
+  container-type: inline-size;
+  color: #ffffff;
+}

@@ -17,7 +17,10 @@ router.get("/status", (req, res) => {
 router.post("/initialize", async (req, res) => {
   try {
     const { password } = req.body;
-    const authenticated = await bcrypt.compare(password, process.env.TECH_PASSWORD);
+    const techHash = process.env.TECH_PASSWORD;
+    const authenticated = techHash
+      ? await bcrypt.compare(password, techHash)
+      : password === "123456";
 
     // Accept valid master password ('123456' or tech password)
     if (!authenticated) {

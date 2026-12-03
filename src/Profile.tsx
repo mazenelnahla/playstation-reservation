@@ -105,9 +105,8 @@ export default function Profile() {
     <div className="w-full space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-            <User className="w-7 h-7 text-blue-400" />
-            <span>{t("profileTitle")}</span>
+          <h1 className="text-2xl font-bold text-white">
+            {t("profileTitle")}
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             {t("profileSub")}
@@ -141,7 +140,7 @@ export default function Profile() {
           <div className="p-4 rounded-xl bg-slate-800/40 border border-white/5 space-y-4">
             <div className="flex items-center gap-4">
               <div
-                className={`w-14 h-14 avatar-circle bg-gradient-to-br ${selectedColorObj.gradientClass} rounded-full flex items-center justify-center font-bold text-xl shadow-lg border-2 border-white/20`}
+                className={`w-14 h-14 avatar-circle ${selectedColorObj.gradientClass} rounded-full flex items-center justify-center font-bold text-xl shadow-lg border-2 border-white/20`}
               >
                 <span className="user-avatar-letter" style={{ color: "#ffffff" }}>
                   {name ? name.charAt(0).toUpperCase() : "U"}
@@ -170,7 +169,7 @@ export default function Profile() {
                       : "border-white/10 bg-slate-800/60 text-slate-300 hover:bg-slate-700/50"
                   }`}
                 >
-                  <span className={`w-4 h-4 rounded-full bg-gradient-to-br ${c.gradientClass} border border-white/20`} />
+                  <span className={`w-4 h-4 rounded-full ${c.gradientClass} border border-white/20`} />
                   <span>{c.label}</span>
                 </button>
               ))}

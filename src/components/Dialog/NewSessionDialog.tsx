@@ -135,12 +135,12 @@ export default function NewSessionDialog({
     const targetVendor = selectedVendor || String(new FormData(e.currentTarget).get("VendorName") || "Standard");
 
     if (downDevices.has(targetVendor)) {
-      setErrorMsg(`⚠️ Station "${targetVendor}" is currently DOWN FOR MAINTENANCE and cannot be assigned.`);
+      setErrorMsg(` Station "${targetVendor}" is currently DOWN FOR MAINTENANCE and cannot be assigned.`);
       return;
     }
 
     if (inUseDevices.has(targetVendor)) {
-      setErrorMsg(`⚠️ Station "${targetVendor}" is CURRENTLY IN USE by another session. Please select an available station.`);
+      setErrorMsg(` Station "${targetVendor}" is CURRENTLY IN USE by another session. Please select an available station.`);
       return;
     }
 
@@ -205,7 +205,7 @@ export default function NewSessionDialog({
             <div className="flex flex-row items-center justify-between border-b border-white/10 pb-4 mb-4">
               <div>
                 <DialogTitle className="text-xl font-bold text-white flex items-center gap-2">
-                  🎮 Register New Gaming Session
+                   Register New Gaming Session
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-400">
                   Select station, booked hours, and customer info. Rate: <strong className="text-emerald-400">{currentRate} EGP/hr</strong>
@@ -266,7 +266,7 @@ export default function NewSessionDialog({
                         className={isStationDisabled ? "text-slate-500 bg-slate-900" : ""}
                       >
                         {st} ({hourlyRates[st] || 30} EGP/hr){" "}
-                        {isStationDisabled ? "🎮 [All Devices in Use / Unavailable]" : ""}
+                        {isStationDisabled ? " [All Devices in Use / Unavailable]" : ""}
                       </option>
                     );
                   })}
@@ -299,9 +299,9 @@ export default function NewSessionDialog({
                         >
                           {v.name}{" "}
                           {isDown
-                            ? "🛠️ [Down for Maintenance]"
+                            ? " [Down for Maintenance]"
                             : isInUse
-                            ? "🎮 [Currently in Use]"
+                            ? " [Currently in Use]"
                             : ""}
                         </option>
                       );
@@ -356,7 +356,7 @@ export default function NewSessionDialog({
                 type="submit"
                 variant="success"
                 disabled={submitting || inUseDevices.has(selectedVendor) || downDevices.has(selectedVendor)}
-                className="h-10 px-6 text-xs font-bold bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-10 px-6 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <PlusCircle className="w-4 h-4 mr-2" />
                 Start Session

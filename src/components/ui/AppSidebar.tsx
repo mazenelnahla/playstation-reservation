@@ -1,236 +1,272 @@
-import React, { ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import React from "react";
+import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Gamepad2,
   Archive,
-  TrendingUp,
-  Wrench,
-  Shield,
-  PlusCircle,
-  User,
+  Gamepad2,
   LogOut,
-  Globe,
-  Sun,
-  Moon,
-} from "lucide-react";
-import { Sidebar as BaseSidebar, SidebarContent } from "./Sidebar";
-import Button from "./Button";
+  PanelLeftClose,
+  PanelLeftOpen,
+  Shield,
+  TrendingUp,
+  User,
+  Users,
+  Wrench,
+  X,
+} from "./Icons";
 import { useLanguage } from "../../context/LanguageContext";
 
-interface SidebarNavProps {
-  sidebarOpen: boolean;
-  setSidebarOpen: (open: boolean) => void;
-  theme: "dark" | "light";
-  toggleTheme: () => void;
-  isAdmin: boolean;
+interface AppSidebarProps {
+  open: boolean;
+  onCloseMobile: () => void;
+  onToggleCollapse: () => void;
   username: string;
+  isAdmin: boolean;
   avatarColor: string;
-  colorGradients: Record<string, string>;
-  handleLogout: () => void;
-  closeSidebarOnMobile: () => void;
+  activeSessionsCount?: number;
+  onLogout: () => void;
 }
 
+const getAvatarGradient = (color: string) => {
+  switch (color) {
+    case "blue":
+      return "bg-blue-600";
+    case "purple":
+      return "bg-purple-600";
+    case "amber":
+      return "bg-amber-600";
+    case "rose":
+      return "bg-rose-600";
+    case "cyan":
+      return "bg-cyan-600";
+    default:
+      return "bg-emerald-600";
+  }
+};
+
 export function AppSidebar({
-  sidebarOpen,
-  setSidebarOpen,
-  theme,
-  toggleTheme,
-  isAdmin,
+  open,
+  onCloseMobile,
+  onToggleCollapse,
   username,
+  isAdmin,
   avatarColor,
-  colorGradients,
-  handleLogout,
-  closeSidebarOnMobile,
-}: SidebarNavProps) {
-  const { toggleLanguage, t } = useLanguage();
-  const location = useLocation();
-  const isActive = (path: string): boolean => location.pathname === path;
+  activeSessionsCount = 0,
+  onLogout,
+}: AppSidebarProps) {
+  const { language, isRtl, t } = useLanguage();
+  const navigate = useNavigate();
+  const isAr = language === "ar";
+
+  const mainLinks = [
+    {
+      to: "/",
+      label: t("jobs"),
+      Icon: Gamepad2,
+      badge: activeSessionsCount > 0 ? activeSessionsCount : undefined,
+      end: true,
+    },
+    {
+      to: "/Search",
+      label: t("archiveTable"),
+      Icon: Archive,
+    },
+    {
+      to: "/Profits",
+      label: t("profits"),
+      Icon: TrendingUp,
+    },
+    {
+      to: "/Maintenance",
+      label: t("maintenanceNav"),
+      Icon: Wrench,
+    },
+  ];
+
+  const adminLinks = isAdmin
+    ? [
+        {
+          to: "/Users",
+          label: isAr ? "إدارة المستخدمين" : "Users Management",
+          Icon: Users,
+        },
+        {
+          to: "/Admin",
+          label: t("adminMode"),
+          Icon: Shield,
+        },
+      ]
+    : [];
+
+  const renderLinks = (collapsed: boolean) => (
+    <div className="flex flex-col gap-1">
+      {!collapsed && (
+        <div className="px-2.5 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
+          {isAr ? "العمليات" : "Operations"}
+        </div>
+      )}
+      {mainLinks.map(({ to, label, Icon, badge, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          onClick={onCloseMobile}
+          title={collapsed ? label : undefined}
+        >
+          {({ isActive }) => (
+            <div
+              data-active={isActive ? "true" : "false"}
+              className={`app-shell-nav-item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors ${
+                collapsed ? "justify-center" : "justify-between"
+              }`}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <Icon className="h-4 w-4 shrink-0" />
+                {!collapsed && <span className="truncate">{label}</span>}
+              </div>
+              {!collapsed && badge !== undefined && (
+                <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5 text-[11px] font-semibold">
+                  {badge}
+                </span>
+              )}
+            </div>
+          )}
+        </NavLink>
+      ))}
+
+      {adminLinks.length > 0 && (
+        <>
+          <div className="my-2 border-t app-shell-divider" />
+          {!collapsed && (
+            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
+              {isAr ? "الإدارة" : "Administration"}
+            </div>
+          )}
+          {adminLinks.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} onClick={onCloseMobile}>
+              {({ isActive }) => (
+                <div
+                  data-active={isActive ? "true" : "false"}
+                  title={collapsed ? label : undefined}
+                  className={`app-shell-nav-item flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors ${
+                    collapsed ? "justify-center" : ""
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                </div>
+              )}
+            </NavLink>
+          ))}
+        </>
+      )}
+    </div>
+  );
+
+  const renderFooter = (collapsed: boolean) => (
+    <div className="mt-auto pt-3 border-t app-shell-divider space-y-1.5">
+      <button
+        type="button"
+        onClick={() => {
+          navigate("/Profile");
+          onCloseMobile();
+        }}
+        title={collapsed ? t("profile") : undefined}
+        className={`app-shell-btn w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm ${
+          collapsed ? "justify-center" : ""
+        }`}
+      >
+        <div
+          className={`h-7 w-7 rounded-full ${getAvatarGradient(
+            avatarColor
+          )} flex items-center justify-center text-xs font-bold text-white shrink-0 user-avatar-letter`}
+        >
+          {(username || "U").charAt(0).toUpperCase()}
+        </div>
+        {!collapsed && (
+          <div className="min-w-0 text-start">
+            <div className="truncate text-xs font-semibold text-[var(--shell-text)]">
+              {username}
+            </div>
+            <div className="truncate text-[11px] text-[var(--shell-text-muted)]">
+              {isAdmin ? (isAr ? "مدير النظام" : "Administrator") : isAr ? "موظف" : "Staff"}
+            </div>
+          </div>
+        )}
+      </button>
+
+      <button
+        type="button"
+        onClick={onLogout}
+        title={collapsed ? (isAr ? "تسجيل الخروج" : "Sign Out") : undefined}
+        className={`app-shell-btn w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-red-400 hover:text-red-300 ${
+          collapsed ? "justify-center" : ""
+        }`}
+      >
+        <LogOut className="h-4 w-4 shrink-0" />
+        {!collapsed && <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>}
+      </button>
+    </div>
+  );
 
   return (
     <>
-      {/* Backdrop for mobile */}
+      {/* Desktop Sidebar */}
+      <aside
+        className={`app-shell-panel hidden lg:flex flex-col shrink-0 py-3 px-2 transition-all duration-200 select-none ${
+          open ? "w-[252px]" : "w-[60px]"
+        }`}
+      >
+        <div className="flex-1 overflow-y-auto shell-scroll">
+          {renderLinks(!open)}
+        </div>
+
+        {renderFooter(!open)}
+      </aside>
+
+      {/* Mobile Drawer */}
       <AnimatePresence>
-        {sidebarOpen && (
+        {open && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[90] lg:hidden"
-          />
-        )}
-      </AnimatePresence>
-
-      {/* Sidebar */}
-      <BaseSidebar
-        isOpen={sidebarOpen}
-        className="bg-slate-900 light:bg-slate-300 border-r border-white/10 light:border-slate-400 top-[64px] h-[calc(100dvh-64px)] max-h-[calc(100dvh-64px)] shadow-2xl z-[100] overflow-hidden"
-      >
-        <SidebarContent className="py-3 pb-8 flex flex-col justify-between h-full overflow-y-auto">
-          <div>
-            <div className="space-y-1">
-              <Button
-                asChild
-                variant="ghost"
-                size="lg"
-                className={`justify-start w-full rounded-xl transition-all ${
-                  isActive("/")
-                    ? "bg-emerald-600 text-white font-bold"
-                    : "hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                }`}
-              >
-                <Link to="/" onClick={closeSidebarOnMobile} className="flex items-center gap-3 w-full">
-                  <Gamepad2 className="w-5 h-5 shrink-0" />
-                  <span className="truncate">{t("jobs")}</span>
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                variant="ghost"
-                size="lg"
-                className={`justify-start w-full rounded-xl transition-all ${
-                  isActive("/Search")
-                    ? "bg-emerald-600 text-white font-bold"
-                    : "hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                }`}
-              >
-                <Link to="/Search" onClick={closeSidebarOnMobile} className="flex items-center gap-3 w-full">
-                  <Archive className="w-5 h-5 shrink-0" />
-                  <span className="truncate">{t("archiveTable")}</span>
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                variant="ghost"
-                size="lg"
-                className={`justify-start w-full rounded-xl transition-all ${
-                  isActive("/Profits")
-                    ? "bg-emerald-600 text-white font-bold"
-                    : "hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                }`}
-              >
-                <Link to="/Profits" onClick={closeSidebarOnMobile} className="flex items-center gap-3 w-full">
-                  <TrendingUp className="w-5 h-5 shrink-0" />
-                  <span className="truncate">{t("profits")}</span>
-                </Link>
-              </Button>
-
-              <Button
-                asChild
-                variant="ghost"
-                size="lg"
-                className={`justify-start w-full rounded-xl transition-all ${
-                  isActive("/Maintenance")
-                    ? "bg-emerald-600 text-white font-bold"
-                    : "hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                }`}
-              >
-                <Link to="/Maintenance" onClick={closeSidebarOnMobile} className="flex items-center gap-3 w-full">
-                  <Wrench className="w-5 h-5 shrink-0" />
-                  <span className="truncate">{t("maintenanceNav")}</span>
-                </Link>
-              </Button>
-            </div>
-          </div>
-          <div>
-            <div className="border-t border-white/10 my-4 pt-4 space-y-2">
-              {/* Language Switcher */}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start w-full rounded-xl transition-all hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                onClick={toggleLanguage}
-              >
-                <div className="flex items-center gap-3 w-full">
-                  <Globe className="w-5 h-5 text-emerald-400 shrink-0" />
-                  <span className="truncate">{t("switchLanguage")}</span>
-                </div>
-              </Button>
-
-              {/* Theme Switcher */}
-              <Button
-                variant="ghost"
-                size="sm"
-                className="justify-start w-full rounded-xl transition-all hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                onClick={toggleTheme}
-              >
-                <div className="flex items-center gap-3 w-full">
-                  {theme === "dark" ? (
-                    <Sun className="w-5 h-5 text-amber-400 shrink-0" />
-                  ) : (
-                    <Moon className="w-5 h-5 text-blue-400 shrink-0" />
-                  )}
-                  <span className="truncate">
-                    {theme === "dark" ? t("lightMode") : t("darkMode")}
+            className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm"
+            onClick={onCloseMobile}
+          >
+            <motion.aside
+              initial={{ x: isRtl ? 280 : -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: isRtl ? 280 : -280 }}
+              transition={{ type: "spring", damping: 26, stiffness: 280 }}
+              onClick={(e) => e.stopPropagation()}
+              className="app-shell-drawer app-shell-panel h-full w-[264px] border-e p-4 flex flex-col"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Gamepad2 className="h-5 w-5 text-emerald-400" />
+                  <span className="font-semibold text-sm">
+                    {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
                   </span>
                 </div>
-              </Button>
-
-              {isAdmin && (
-                <Button
-                  asChild
-                  variant="ghost"
-                  size="sm"
-                  className={`justify-start w-full rounded-lg transition-all ${
-                    isActive("/Admin")
-                      ? "bg-amber-600 text-white font-bold"
-                      : "hover:bg-slate-800 light:hover:bg-slate-300 text-slate-300 light:text-slate-800"
-                  }`}
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  className="app-shell-btn p-1.5 rounded-lg"
                 >
-                  <Link to="/Admin" onClick={closeSidebarOnMobile} className="flex items-center gap-3 w-full">
-                    <Shield className="w-5 h-5 shrink-0" />
-                    <span className="truncate">{t("adminMode")}</span>
-                  </Link>
-                </Button>
-              )}
-            </div>
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
 
-            {/* User Profile Section */}
-            <div className="border-t border-white/10 pt-4">
-              <Link
-                to="/Profile"
-                onClick={closeSidebarOnMobile}
-                className="block bg-slate-800/80 light:bg-slate-200 hover:bg-slate-800 light:hover:bg-slate-300 rounded-xl p-3 mb-3 transition-colors"
-                title={t("profile")}
-              >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-9 h-9 rounded-full avatar-circle flex items-center justify-center font-bold text-xs shrink-0 bg-gradient-to-br ${
-                      colorGradients[avatarColor] || colorGradients.blue
-                    }`}
-                  >
-                    <span className="user-avatar-letter" style={{ color: "#ffffff" }}>
-                      {username ? username.charAt(0).toUpperCase() : "U"}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-white light:text-slate-900 truncate">
-                      {username}
-                    </p>
-                    <p className="text-[11px] text-slate-400 light:text-slate-600">
-                      {isAdmin ? t("adminRole") : t("userRole")}
-                    </p>
-                  </div>
-                </div>
-              </Link>
-              <Button
-                onClick={handleLogout}
-                variant="ghost"
-                size="sm"
-                className="justify-start w-full text-red-400 hover:text-red-300 hover:bg-red-500/10 rounded-lg"
-              >
-                <div className="flex items-center gap-3 w-full">
-                  <LogOut className="w-4 h-4 text-red-400 shrink-0" />
-                  <span className="truncate">{t("logout")}</span>
-                </div>
-              </Button>
-            </div>
-          </div>
-        </SidebarContent>
-      </BaseSidebar>
+              <div className="flex-1 overflow-y-auto shell-scroll">
+                {renderLinks(false)}
+              </div>
+
+              {renderFooter(false)}
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

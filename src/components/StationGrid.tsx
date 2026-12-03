@@ -101,7 +101,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
             </div>
             <div>
               <h4 className="text-sm font-bold text-amber-300 flex items-center gap-1.5">
-                <span>🛠️ {downDevices.length} Device{downDevices.length === 1 ? "" : "s"} Down for Maintenance</span>
+                <span> {downDevices.length} Device{downDevices.length === 1 ? "" : "s"} Down for Maintenance</span>
               </h4>
               <p className="text-xs text-amber-200/80">
                 Unavailable for new session assignment:{" "}
@@ -260,7 +260,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                   </button>
                   <button
                     onClick={() => setActiveReceiptSession(session)}
-                    className="w-1/2 h-9 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
+                    className="w-1/2 h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
                   >
                     <CheckCircle className="w-3.5 h-3.5" />
                     {t("checkout")}

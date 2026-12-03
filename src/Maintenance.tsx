@@ -189,9 +189,6 @@ export default function Maintenance() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-white shrink-0">
-            <Wrench className="w-6 h-6" />
-          </div>
           <div>
             <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">
               {t("maintTitle")}
@@ -205,7 +202,7 @@ export default function Maintenance() {
         <Button
           onClick={openNewModal}
           size="sm"
-          className="h-10 px-5 flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shrink-0 border border-amber-400/30"
+          className="h-10 px-5 flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shrink-0 border border-amber-400/30"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>{t("logMaint")}</span>
@@ -218,7 +215,7 @@ export default function Maintenance() {
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-amber-950/80 via-slate-900 to-slate-900 light:from-amber-50 light:to-white border border-amber-500/40 light:border-amber-300 p-6 shadow-xl"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-amber-500/40 light:border-amber-300 p-6 shadow-xl"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400 light:text-amber-700 flex items-center gap-1.5">
@@ -238,7 +235,7 @@ export default function Maintenance() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-red-950/80 via-slate-900 to-slate-900 light:from-red-50 light:to-white border border-red-500/40 light:border-red-300 p-6 shadow-xl"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-red-500/40 light:border-red-300 p-6 shadow-xl"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-red-400 light:text-red-700 flex items-center gap-1.5">
@@ -259,7 +256,7 @@ export default function Maintenance() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-900 light:from-emerald-50 light:to-white border border-emerald-500/40 light:border-emerald-300 p-6 shadow-xl"
+          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-emerald-500/40 light:border-emerald-300 p-6 shadow-xl"
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 light:text-emerald-700 flex items-center gap-1.5">
@@ -309,7 +306,7 @@ export default function Maintenance() {
                 : "bg-slate-800 light:bg-amber-50 text-amber-400 light:text-amber-800 border-white/10 light:border-amber-300 hover:bg-slate-700 light:hover:bg-amber-100"
             }`}
           >
-            🛠️ {t("filterDown")} ({activeDownCount})
+             {t("filterDown")} ({activeDownCount})
           </button>
 
           <button
@@ -320,7 +317,7 @@ export default function Maintenance() {
                 : "bg-slate-800 light:bg-emerald-50 text-emerald-400 light:text-emerald-800 border-white/10 light:border-emerald-300 hover:bg-slate-700 light:hover:bg-emerald-100"
             }`}
           >
-            ✅ {t("filterFixed")} ({repairedCount})
+             {t("filterFixed")} ({repairedCount})
           </button>
         </div>
       </div>

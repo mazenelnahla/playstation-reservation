@@ -96,7 +96,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
   };
 
   return (
-    <div className="fixed inset-0 w-full h-[100dvh] bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 light:from-slate-100 light:via-slate-50 light:to-slate-200 flex items-center justify-center p-3 overflow-hidden">
+    <div className="fixed inset-0 w-full h-[100dvh] bg-slate-900 light:bg-slate-100 flex items-center justify-center p-3 overflow-hidden">
       {/* Top Header Control Buttons: Theme & Language Toggles */}
       <div className="absolute top-4 right-4 z-50 flex items-center gap-2">
         <button
@@ -150,7 +150,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
           >
             <div className="flex items-center justify-center mb-4">
               <AppLogo
-                className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 border border-emerald-400/40 flex items-center justify-center text-white shadow-xl overflow-hidden"
+                className="w-16 h-16 rounded-2xl bg-emerald-600 border border-emerald-400/40 flex items-center justify-center text-white shadow-xl overflow-hidden"
                 iconClassName="w-9 h-9 text-white"
               />
             </div>
@@ -276,7 +276,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
             <motion.button
               type="submit"
               disabled={loading || success}
-              className="w-full py-2.5 sm:py-3 px-4 bg-gradient-to-r from-blue-600 to-teal-600 hover:from-blue-700 hover:to-teal-700 text-white text-sm sm:text-base font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-3 sm:mt-5 shadow-md"
+              className="w-full py-2.5 sm:py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm sm:text-base font-semibold rounded-xl transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mt-3 sm:mt-5 shadow-md"
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
             >

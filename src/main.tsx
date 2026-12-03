@@ -6,7 +6,16 @@ import AdminPage from "./Admin";
 import Login from "./Login";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./index.css";
+import "./styles/dark.css";
+import "./styles/light.css";
 import Layout from "./components/Layout";
+import UsersManagement from "./UsersManagement";
+import { LicenseGuard } from "./components/LicenseGuard";
+import { initFontScale } from "./lib/fontScale";
+import { applyThemePreference } from "./lib/theme";
+
+initFontScale();
+applyThemePreference();
 
 import NotFound from "./NotFound";
 import Profile from "./Profile";
@@ -66,46 +75,10 @@ function LoginWrapper() {
   return <Login theme={theme} toggleTheme={toggleTheme} />;
 }
 
-import { DbUnlockModal } from "./components/DbUnlockModal";
-
-function DbGuard({ children }: { children: React.ReactNode }) {
-  const [dbLocked, setDbLocked] = React.useState<boolean | null>(null);
-
-  const checkStatus = React.useCallback(async () => {
-    try {
-      const res = await fetch("/api/db/status");
-      const data = await res.json();
-      setDbLocked(!data.initialized || !data.exists);
-    } catch (err) {
-      console.error("Failed to check DB status:", err);
-      // If endpoint failed or returned locked status
-      setDbLocked(true);
-    }
-  }, []);
-
-  React.useEffect(() => {
-    checkStatus();
-  }, [checkStatus]);
-
-  if (dbLocked === null) {
-    return (
-      <div className="min-h-screen bg-slate-950 light:bg-slate-100 dark:bg-slate-950 text-slate-400 light:text-slate-600 flex items-center justify-center font-sans">
-        <div className="animate-pulse">Checking database authorization status...</div>
-      </div>
-    );
-  }
-
-  if (dbLocked) {
-    return <DbUnlockModal onUnlocked={() => setDbLocked(false)} />;
-  }
-
-  return <>{children}</>;
-}
-
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <LanguageProvider>
-      <DbGuard>
+      <LicenseGuard>
         <BrowserRouter>
           <Routes>
             <Route
@@ -135,6 +108,14 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                           </AdminRoute>
                         }
                       />
+                      <Route
+                        path="/Users"
+                        element={
+                          <AdminRoute>
+                            <UsersManagement />
+                          </AdminRoute>
+                        }
+                      />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
                   </Layout>
@@ -143,7 +124,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
             />
           </Routes>
         </BrowserRouter>
-      </DbGuard>
+      </LicenseGuard>
     </LanguageProvider>
   </React.StrictMode>,
 );

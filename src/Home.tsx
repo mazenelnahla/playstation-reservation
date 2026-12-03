@@ -40,9 +40,7 @@ export default function HomePage() {
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white shrink-0">
-            <Gamepad2 className="w-6 h-6" />
-          </div>
+
           <div>
             <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">{t("homeTitle")}</h1>
             <p className="text-xs text-slate-400 light:text-slate-500">
@@ -53,7 +51,7 @@ export default function HomePage() {
 
         <Button
           size="sm"
-          className="h-10 px-5 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shrink-0 border border-emerald-400/30"
+          className="h-10 px-5 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shrink-0 border border-emerald-400/30"
           onClick={() => setDataEntryOpen(true)}
         >
           <PlusIcon className="w-4 h-4 stroke-[2.5]" />
@@ -64,7 +62,7 @@ export default function HomePage() {
       {/* Overview Stat Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {/* Today's Revenue */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-950/80 via-slate-900 to-slate-900 light:from-emerald-50 light:to-white border border-emerald-500/30 light:border-emerald-300 p-5 shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-emerald-500/30 light:border-emerald-300 p-5 shadow-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 light:text-emerald-700">{t("todaysRevenue")}</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 light:bg-emerald-100 text-emerald-300 light:text-emerald-800 border border-emerald-500/30 light:border-emerald-300">
@@ -83,7 +81,7 @@ export default function HomePage() {
         </div>
 
         {/* Active Sessions */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal-950/80 via-slate-900 to-slate-900 light:from-teal-50 light:to-white border border-teal-500/30 light:border-teal-300 p-5 shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-teal-500/30 light:border-teal-300 p-5 shadow-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-teal-400 light:text-teal-700">{t("activeSessionsCard")}</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/20 light:bg-teal-100 text-teal-300 light:text-teal-800 border border-teal-500/30 light:border-teal-300">
@@ -96,7 +94,7 @@ export default function HomePage() {
         </div>
 
         {/* Completed Today */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950/80 via-slate-900 to-slate-900 light:from-blue-50 light:to-white border border-blue-500/30 light:border-blue-300 p-5 shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-blue-500/30 light:border-blue-300 p-5 shadow-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-blue-400 light:text-blue-700">{t("completedTodayCard")}</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/20 light:bg-blue-100 text-blue-300 light:text-blue-800 border border-blue-500/30 light:border-blue-300">
@@ -112,7 +110,7 @@ export default function HomePage() {
         </div>
 
         {/* Current Capacity */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-purple-950/80 via-slate-900 to-slate-900 light:from-purple-50 light:to-white border border-purple-500/30 light:border-purple-300 p-5 shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-purple-500/30 light:border-purple-300 p-5 shadow-xl">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-purple-400 light:text-purple-700">{t("currentCapacityCard")}</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 light:bg-purple-100 text-purple-300 light:text-purple-800 border border-purple-500/30 light:border-purple-300">

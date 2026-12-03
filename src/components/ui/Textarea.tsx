@@ -18,7 +18,7 @@ export default function Textarea(props: TextareaProps) {
         <Label className={`${labelClassName} pt-2`}>{labelContent}</Label>
       ) : null}
       <textarea
-        className={`bg-white/5 border border-white/10 rounded-lg text-white placeholder-slate-400 px-4 py-2 focus:outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-400/50 transition-all resize-none ${className}`}
+        className={`bg-white/5 border border-white/10 rounded-lg text-white placeholder-slate-400 px-4 py-2 focus:outline-none focus:border-emerald-500 transition-colors resize-none ${className}`}
         {...rest}
       />
     </div>

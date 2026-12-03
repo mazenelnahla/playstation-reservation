@@ -147,7 +147,7 @@ export default function DetailedSessionReceipt({
                 {isAr ? "مركز ألعاب بلايستيشن وكافيه" : "Gaming Lounge & Coffee Net"}
               </p>
               <div className="mt-2 flex items-center justify-center gap-3 text-xs text-slate-800 font-medium print:flex print:items-center print:justify-center">
-                <span>📅 {printDateStr}</span>
+                <span> {printDateStr}</span>
                 <span>•</span>
                 <span>⏰ {printTimeStr}</span>
               </div>
@@ -294,7 +294,7 @@ export default function DetailedSessionReceipt({
                 <Button
                   type="button"
                   onClick={handleConfirmCheckout}
-                  className="flex-1 h-10 text-xs bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
+                  className="flex-1 h-10 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
                 >
                   <Check className="w-4 h-4" />
                   {isAr ? "تأكيد الحساب والإنهاء" : "Confirm Checkout"}

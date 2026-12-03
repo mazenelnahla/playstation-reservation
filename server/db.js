@@ -98,6 +98,17 @@ export async function initializeDatabase() {
       status TEXT NOT NULL DEFAULT 'Under Maintenance',
       createdAt TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS app_license (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      licenseKey TEXT NOT NULL,
+      planName TEXT NOT NULL,
+      customerName TEXT,
+      machineId TEXT,
+      activatedAt TEXT NOT NULL,
+      expiresAt TEXT,
+      status TEXT NOT NULL DEFAULT 'active'
+    );
   `);
 
   try {

@@ -10,6 +10,11 @@ import {
   Check,
   Gamepad2,
   LogOutIcon,
+  Filter,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  X,
 } from "lucide-react";
 import { DataRecord } from "../DataHandle/storage";
 import { useLanguage } from "../context/LanguageContext";
@@ -50,6 +55,7 @@ interface PrintTableProps {
   setOut: (record: RecordItem | null) => void;
   setEditing: (record: RecordItem | null) => void;
   handleDeleteRecord: (s: RecordItem) => void;
+  onRowClick?: (r: RecordItem) => void;
 }
 
 export default function PrintTable({
@@ -60,10 +66,20 @@ export default function PrintTable({
   setOut,
   setEditing,
   handleDeleteRecord,
+  onRowClick,
 }: PrintTableProps) {
   const { t } = useLanguage();
   const printRef = useRef<HTMLDivElement | null>(null);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [openMenuCol, setOpenMenuCol] = useState<string | null>(null);
+  const [sortCol, setSortCol] = useState<string | null>(null);
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
+  const [colDateIn, setColDateIn] = useState("");
+  const [colCustomer, setColCustomer] = useState("");
+  const [colStation, setColStation] = useState("");
+  const [colTotal, setColTotal] = useState("");
+  const [colDateOut, setColDateOut] = useState("");
+  const [colOutStatus, setColOutStatus] = useState<"all" | "active" | "completed">("all");
   const [showMissingOut, setShowMissingOut] = useState(false);
 
   const copyToClipboard = async (text: string, recordId: number) => {
@@ -94,6 +110,43 @@ export default function PrintTable({
 
   // compute displayList applying quick filter and optional Date_out range
   const displayList = filtered
+    .filter((r) => {
+      if (colDateIn.trim() && !(r.Date_in || "").toLowerCase().includes(colDateIn.trim().toLowerCase())) return false;
+      if (colCustomer.trim() && !(r.CustomerName || "").toLowerCase().includes(colCustomer.trim().toLowerCase())) return false;
+      if (colStation.trim() && !(r.VendorName || "").toLowerCase().includes(colStation.trim().toLowerCase())) return false;
+      if (colTotal.trim() && !String(r.MaintinancePrice || "").toLowerCase().includes(colTotal.trim().toLowerCase())) return false;
+      if (colDateOut.trim()) {
+        const outText = !r.Date_out || r.Date_out.toString().trim() === "" ? "active session" : r.Date_out;
+        if (!outText.toLowerCase().includes(colDateOut.trim().toLowerCase())) return false;
+      }
+      if (colOutStatus === "active" && r.Date_out && r.Date_out.toString().trim() !== "") return false;
+      if (colOutStatus === "completed" && (!r.Date_out || r.Date_out.toString().trim() === "")) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      if (!sortCol) return 0;
+      let valA: string | number = "";
+      let valB: string | number = "";
+      if (sortCol === "dateIn") {
+        valA = a.Date_in || "";
+        valB = b.Date_in || "";
+      } else if (sortCol === "customer") {
+        valA = (a.CustomerName || "").toLowerCase();
+        valB = (b.CustomerName || "").toLowerCase();
+      } else if (sortCol === "station") {
+        valA = (a.VendorName || "").toLowerCase();
+        valB = (b.VendorName || "").toLowerCase();
+      } else if (sortCol === "total") {
+        valA = Number(a.MaintinancePrice || 0);
+        valB = Number(b.MaintinancePrice || 0);
+      } else if (sortCol === "dateOut") {
+        valA = a.Date_out || "";
+        valB = b.Date_out || "";
+      }
+      if (valA < valB) return sortDir === "asc" ? -1 : 1;
+      if (valA > valB) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    })
     // apply showMissingOut first if active
     .filter((r) =>
       showMissingOut
@@ -133,7 +186,9 @@ export default function PrintTable({
     <div>
 
       <div
-        className="overflow-x-auto rounded-2xl border border-white/10 light:border-slate-300 shadow-xl print:border-0 print:overflow-visible bg-slate-900/90 light:bg-white"
+        className={`rounded-2xl border border-white/10 light:border-slate-300 shadow-xl print:border-0 print:overflow-visible bg-slate-900/90 light:bg-white min-h-[260px] ${
+          openMenuCol ? "overflow-visible" : "overflow-x-auto"
+        }`}
         id="print-area"
         ref={printRef}
         style={{
@@ -161,17 +216,118 @@ export default function PrintTable({
             {/* Column headers */}
             <tr className="border-b border-white/10 light:border-slate-300">
               <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-emerald-400 light:text-emerald-800">#</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colDateIn")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colCustomerName")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colCustomerPhone")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colDeviceType")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colVendor")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colModel")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colIssue")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colTechnician")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-emerald-400 light:text-emerald-800">{t("colCost")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colDateOut")}</th>
-              <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800">{t("colNotes")}</th>
+              {[
+                { key: "dateIn", label: t("colDateIn"), value: colDateIn, setValue: setColDateIn, color: "text-slate-300 light:text-slate-800" },
+                { key: "customer", label: t("colCustomerName"), value: colCustomer, setValue: setColCustomer, color: "text-slate-300 light:text-slate-800" },
+                { key: "station", label: t("colVendor"), value: colStation, setValue: setColStation, color: "text-slate-300 light:text-slate-800" },
+                { key: "total", label: t("colCost"), value: colTotal, setValue: setColTotal, color: "text-emerald-400 light:text-emerald-800" },
+                { key: "dateOut", label: t("colDateOut"), value: colDateOut, setValue: setColDateOut, color: "text-slate-300 light:text-slate-800" },
+              ].map((col) => {
+                const isFiltered = Boolean(col.value.trim()) || (col.key === "dateOut" && colOutStatus !== "all");
+                const isSorted = sortCol === col.key;
+                const isOpen = openMenuCol === col.key;
+                return (
+                  <th key={col.key} className={`group relative px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider ${col.color}`}>
+                    <div className="inline-flex items-center justify-center gap-1.5">
+                      <span>{col.label}</span>
+                      <button
+                        type="button"
+                        onClick={() => setOpenMenuCol(isOpen ? null : col.key)}
+                        className={`no-print p-1 rounded-md transition-opacity ${
+                          isFiltered || isSorted || isOpen
+                            ? "opacity-100 text-emerald-400 bg-emerald-500/15"
+                            : "opacity-0 group-hover:opacity-100 text-slate-400 hover:text-white hover:bg-white/10"
+                        }`}
+                        title="Sort & Filter"
+                      >
+                        {isSorted ? (
+                          sortDir === "asc" ? <ArrowUp className="h-3.5 w-3.5" /> : <ArrowDown className="h-3.5 w-3.5" />
+                        ) : isFiltered ? (
+                          <Filter className="h-3.5 w-3.5" />
+                        ) : (
+                          <ArrowUpDown className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    </div>
+
+                    {isOpen && (
+                      <div
+                        className="no-print absolute top-full start-1/2 -translate-x-1/2 mt-1 z-40 w-52 rounded-xl border border-white/15 bg-slate-900 light:bg-white p-2.5 text-start font-normal normal-case tracking-normal text-xs shadow-xl space-y-2"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
+                          <span className="font-semibold text-slate-200 light:text-slate-800">{col.label}</span>
+                          <button type="button" onClick={() => setOpenMenuCol(null)} className="p-0.5 rounded hover:bg-white/10">
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div className="flex gap-1">
+                          <button
+                            type="button"
+                            onClick={() => { setSortCol(col.key); setSortDir("asc"); setOpenMenuCol(null); }}
+                            className={`flex-1 flex items-center justify-center gap-1 py-1 rounded-lg border text-[11px] ${
+                              isSorted && sortDir === "asc" ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : "border-white/10 hover:bg-white/5"
+                            }`}
+                          >
+                            <ArrowUp className="h-3 w-3" /> Asc
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setSortCol(col.key); setSortDir("desc"); setOpenMenuCol(null); }}
+                            className={`flex-1 flex items-center justify-center gap-1 py-1 rounded-lg border text-[11px] ${
+                              isSorted && sortDir === "desc" ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : "border-white/10 hover:bg-white/5"
+                            }`}
+                          >
+                            <ArrowDown className="h-3 w-3" /> Desc
+                          </button>
+                        </div>
+
+                        <input
+                          type="text"
+                          value={col.value}
+                          onChange={(e) => col.setValue(e.target.value)}
+                          placeholder={`Search ${col.label}...`}
+                          autoFocus
+                          className="w-full rounded-lg border border-white/10 bg-slate-950/70 px-2.5 py-1.5 text-xs focus:outline-none focus:border-emerald-500"
+                        />
+
+                        {col.key === "dateOut" && (
+                          <div className="flex gap-1 pt-0.5">
+                            {(["all", "active", "completed"] as const).map((st) => (
+                              <button
+                                key={st}
+                                type="button"
+                                onClick={() => setColOutStatus(st)}
+                                className={`flex-1 py-1 rounded-lg text-[10px] font-semibold capitalize border ${
+                                  colOutStatus === st ? "border-emerald-500 bg-emerald-500/15 text-emerald-400" : "border-white/10 hover:bg-white/5"
+                                }`}
+                              >
+                                {st}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                        {(isFiltered || isSorted) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              col.setValue("");
+                              if (col.key === "dateOut") setColOutStatus("all");
+                              if (isSorted) setSortCol(null);
+                              setOpenMenuCol(null);
+                            }}
+                            className="w-full py-1 rounded-lg text-[11px] text-red-400 hover:bg-red-500/10"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </th>
+                );
+              })}
               <th className="px-3 py-3 font-extrabold uppercase text-[11px] tracking-wider text-slate-300 light:text-slate-800 no-print">{t("colActions")}</th>
             </tr>
           </thead>
@@ -205,7 +361,8 @@ export default function PrintTable({
                       WebkitPrintColorAdjust: "exact",
                       printColorAdjust: "exact",
                     }}
-                    className={`${
+                    onClick={() => onRowClick?.(r)}
+                    className={`cursor-pointer ${
                       isMissingDateOut
                         ? "bg-amber-950/40 light:bg-amber-100/90 text-white light:text-slate-900 border-l-4 border-l-amber-500"
                         : "hover:bg-white/5 light:hover:bg-slate-100 bg-slate-900/40 light:bg-white text-slate-200 light:text-slate-900"
@@ -224,36 +381,7 @@ export default function PrintTable({
                       })()}
                     </td>
                     <td className="px-3 py-3 font-semibold text-white light:text-slate-900">{r.CustomerName || "—"}</td>
-                    <td className="px-3 py-3 relative group">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="font-mono text-slate-300 light:text-slate-700">{r.CustomerPhoneNumber || "—"}</span>
-                        {r.CustomerPhoneNumber && (
-                          <button
-                            onClick={() =>
-                              copyToClipboard(r.CustomerPhoneNumber!, r.id)
-                            }
-                            className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 p-1 rounded hover:bg-slate-700 light:hover:bg-slate-200 no-print text-slate-400 hover:text-white"
-                            title="Copy Phone Number"
-                            type="button"
-                          >
-                            {copiedId === r.id ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-400" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 light:bg-slate-200 text-slate-300 light:text-slate-800 border border-white/10 light:border-slate-300">
-                        {r.Device_Type || "Room / Station"}
-                      </span>
-                    </td>
                     <td className="px-3 py-3 font-medium text-slate-300 light:text-slate-700">{r.VendorName || "—"}</td>
-                    <td className="px-3 py-3 font-medium text-slate-300 light:text-slate-700">{r.ModelName || "—"}</td>
-                    <td className="px-3 py-3 max-w-[12rem] break-words text-slate-300 light:text-slate-700">{r.issue || "—"}</td>
-                    <td className="px-3 py-3 font-semibold text-blue-400 light:text-blue-600">{r.DoneBy || "—"}</td>
                     <td className="px-3 py-3 font-extrabold text-emerald-400 light:text-emerald-700 text-right whitespace-nowrap">
                       {r.MaintinancePrice ? `EGP ${r.MaintinancePrice}` : "—"}
                     </td>
@@ -275,12 +403,9 @@ export default function PrintTable({
                       )}
                     </td>
                     <td
-                      className="px-3 py-3 break-words max-w-[14rem] text-slate-400 light:text-slate-600 text-xs"
-                      title={typeof r.Notes === "string" ? r.Notes : undefined}
+                      className="px-3 py-3 no-print whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      {r.Notes || "—"}
-                    </td>
-                    <td className="px-3 py-3 no-print whitespace-nowrap">
                       <div className="flex items-center gap-1.5 justify-center">
                         <Button
                           size="sm"
