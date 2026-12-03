@@ -25,6 +25,7 @@ export default function Profits() {
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [maintenanceLogs, setMaintenanceLogs] = useState<MaintenanceLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [periodMode, setPeriodMode] = useState<"weekly" | "monthly" | "yearly">("monthly");
   const [selectedMonth, setSelectedMonth] = useState<string>(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -203,8 +204,26 @@ export default function Profits() {
           </div>
         </div>
 
-        {/* Date basis & Month picker controls */}
+        {/* Date basis & Period controls */}
         <div className="flex flex-wrap items-center gap-3">
+          {/* Period Mode Toggle */}
+          <div className="bg-slate-800/80 p-1 rounded-xl border border-white/10 flex text-xs font-semibold">
+            {(["weekly", "monthly", "yearly"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setPeriodMode(mode)}
+                className={`px-3 py-1.5 rounded-lg capitalize transition-all ${
+                  periodMode === mode
+                    ? "bg-emerald-600 text-white shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+
           {/* Date Basis Toggle */}
           <div className="bg-slate-800/80 p-1 rounded-xl border border-white/10 flex text-xs font-semibold">
             <button

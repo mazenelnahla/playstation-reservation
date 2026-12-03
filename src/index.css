@@ -49,6 +49,7 @@ html, body, #root {
   min-height: 100vh;
   width: 100%;
   background-color: #121110;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 html.light {
@@ -842,8 +843,8 @@ button:active {
 .select,
 select {
   @apply rounded-xl border border-slate-300 shadow-sm focus:outline-none;
-  font-size: 0.9rem;
-  color: #6b7280;
+  font-size: 0.875rem;
+  font-family: inherit;
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -1088,8 +1089,8 @@ html.light {
 
 .app-shell-workspace {
   background-color: var(--shell-workspace);
-  border: 0;
-  border-radius: 0;
+  border: 1px solid var(--shell-border);
+  border-radius: var(--shell-radius);
   color: var(--shell-text);
 }
 
@@ -1269,4 +1270,130 @@ html.dark button {
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
   --tw-drop-shadow: initial !important;
+}
+
+/* ============================================================================
+   Staff Dashboard & Metric Cards (ported from Bowling Reservation)
+   ============================================================================ */
+.staff-dashboard-header,
+.staff-lanes-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: transparent !important;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.staff-dashboard-header {
+  padding: 0 0 16px 0;
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--staff-border);
+}
+
+.staff-dashboard-muted {
+  color: var(--staff-muted);
+}
+
+.staff-dashboard-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.staff-dashboard-metric,
+.staff-lane-idle {
+  background: var(--staff-surface);
+  border: 1px solid var(--staff-border);
+  border-radius: 14px;
+}
+
+.staff-dashboard-metric {
+  padding: 16px 18px;
+  border-top: 2px solid rgba(16, 185, 129, 0.35);
+}
+
+.staff-dashboard-metric[data-tone="emerald"],
+.staff-dashboard-metric[data-tone="violet"],
+.staff-dashboard-metric[data-tone="blue"] {
+  --metric-accent: var(--shell-active-accent, #10b981);
+}
+
+.staff-dashboard-metric[data-tone="amber"] {
+  --metric-accent: #f59e0b;
+  border-top-color: rgba(245, 158, 11, 0.45);
+}
+
+.staff-dashboard-metric[data-tone="red"] {
+  --metric-accent: #ef4444;
+  border-top-color: rgba(239, 68, 68, 0.45);
+}
+
+.staff-dashboard-metric dt {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--staff-label, var(--staff-muted));
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.staff-dashboard-metric dt svg {
+  color: var(--metric-accent, var(--shell-active-accent, #10b981));
+  flex: none;
+}
+
+.staff-dashboard-metric dd {
+  margin: 6px 0 0;
+  font-size: clamp(1.1rem, 3.5cqi, 1.65rem);
+  font-weight: 750;
+  color: var(--shell-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.staff-lane-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.staff-lanes-heading h2 {
+  border-inline-start: 3px solid var(--shell-active-accent, #10b981);
+  padding-inline-start: 10px;
+}
+
+.staff-lane-idle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 156px;
+  padding: 22px;
+  transition: border-color 0.15s ease;
+}
+
+.staff-lane-idle:hover {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.staff-active-indicator {
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  color: #34d399;
+  padding: 4px 11px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+@container (min-width: 560px) {
+  .staff-lane-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 660px) {
+  .staff-dashboard-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }

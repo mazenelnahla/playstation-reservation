@@ -15,6 +15,7 @@ export interface LicenseStatus {
 export function LicenseGuard({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<LicenseStatus | null>(null);
   const [licenseKey, setLicenseKey] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState<"Weekly" | "Monthly" | "Yearly">("Monthly");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -128,6 +129,28 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
         </div>
 
         <form onSubmit={handleActivate} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-medium text-slate-300">
+              Subscription Plan
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(["Weekly", "Monthly", "Yearly"] as const).map((plan) => (
+                <button
+                  key={plan}
+                  type="button"
+                  onClick={() => setSelectedPlan(plan)}
+                  className={`py-2 rounded-xl border text-xs font-semibold transition-colors ${
+                    selectedPlan === plan
+                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-400"
+                      : "border-white/10 bg-[#161513] text-slate-400 hover:text-white"
+                  }`}
+                >
+                  {plan}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <label className="block text-xs font-medium text-slate-300">
               License Key

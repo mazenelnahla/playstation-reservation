@@ -27,7 +27,8 @@ export default function NewSessionDialog({
   onOpenChange,
   onSuccess,
 }: NewSessionDialogProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isAr = language === "ar";
   const [formKey, setFormKey] = useState(0);
   const [vendorNames, setVendorNames] = useState<Station[]>([]);
   const [downDevices, setDownDevices] = useState<Set<string>>(new Set());
@@ -197,7 +198,7 @@ export default function NewSessionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-4 overflow-y-auto">
         <div
-          className="bg-slate-900 border border-emerald-500/30 rounded-2xl shadow-2xl w-[96vw] max-w-4xl max-h-[90vh] overflow-y-auto p-4 md:p-6 pb-28 md:pb-6 text-slate-100 my-auto"
+          className="app-shell-popover font-sans rounded-2xl w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto shell-scroll p-6 text-slate-100 my-auto"
           role="dialog"
           aria-modal="true"
         >
@@ -205,10 +206,11 @@ export default function NewSessionDialog({
             <div className="flex flex-row items-center justify-between border-b border-white/10 pb-4 mb-4">
               <div>
                 <DialogTitle className="text-xl font-bold text-white flex items-center gap-2">
-                   Register New Gaming Session
+                   {isAr ? "تسجيل جلسة لعب جديدة" : "Register New Gaming Session"}
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-400">
-                  Select station, booked hours, and customer info. Rate: <strong className="text-emerald-400">{currentRate} EGP/hr</strong>
+                  {isAr ? "اختر الجهاز والمدة وبيانات العميل. السعر:" : "Select station, booked hours, and customer info. Rate:"}{" "}
+                  <strong className="text-emerald-400">{currentRate} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
                 </DialogDescription>
               </div>
               <button
@@ -227,27 +229,36 @@ export default function NewSessionDialog({
                 <span>{errorMsg}</span>
               </div>
             )}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field
                 id="CustomerName"
                 name="CustomerName"
-                label="Customer Name"
-                placeholder="e.g. Ahmed"
+                label={isAr ? "اسم العميل" : "Customer Name"}
+                placeholder={isAr ? "مثال: أحمد" : "e.g. Ahmed"}
+                className="h-10 text-sm font-normal"
                 required
               />
               <Field
                 id="CustomerPhoneNumber"
                 name="CustomerPhoneNumber"
-                label="Customer Phone"
+                label={isAr ? "رقم الهاتف" : "Customer Phone"}
                 placeholder="010..."
+                inputMode="numeric"
+                maxLength={11}
+                onInput={(e: React.FormEvent<HTMLInputElement>) => {
+                  e.currentTarget.value = e.currentTarget.value.replace(/\D/g, "").slice(0, 11);
+                }}
+                className="h-10 text-sm font-normal"
               />
               <div>
-                <label className="text-xs font-semibold text-slate-300 mb-1 block">Station Type / Room</label>
+                <label className="text-xs font-semibold text-slate-300 mb-1 block">
+                  {isAr ? "نوع الجهاز / الغرفة" : "Station Type / Room"}
+                </label>
                 <select
                   name="Device_Type"
                   value={selectedStation}
                   onChange={(e) => setSelectedStation(e.target.value)}
-                  className="w-full h-10 bg-slate-800 border border-white/10 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full h-10 bg-slate-800 border border-white/10 rounded-xl px-3 text-sm font-normal text-white focus:outline-none focus:border-emerald-500"
                 >
                   {stationTypes.map((st: string) => {
                     const linkedDevices = vendorNames.filter(
@@ -273,7 +284,9 @@ export default function NewSessionDialog({
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-300 mb-1 block">Device Model / Category</label>
+                <label className="text-xs font-semibold text-slate-300 mb-1 block">
+                  {isAr ? "الموديل / الفئة" : "Device Model / Category"}
+                </label>
                 <select
                   name="VendorName"
                   value={selectedVendor}
@@ -310,12 +323,14 @@ export default function NewSessionDialog({
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-slate-300 mb-1 block">Booked Duration & Calculated Price</label>
+                <label className="text-xs font-semibold text-slate-300 mb-1 block">
+                  {isAr ? "المدة المحجوزة والسعر" : "Booked Duration & Calculated Price"}
+                </label>
                 <select
                   name="ModelName"
                   value={bookedHours}
                   onChange={(e) => setBookedHours(e.target.value)}
-                  className="w-full h-10 bg-slate-800 border border-emerald-500/40 font-bold rounded-xl px-3 text-sm text-emerald-400 focus:outline-none focus:border-emerald-500"
+                  className="w-full h-10 bg-slate-800 border border-emerald-500/40 font-normal rounded-xl px-3 text-sm text-emerald-400 focus:outline-none focus:border-emerald-500"
                 >
                   <option value="1">1 Hour ({currentRate * 1} EGP)</option>
                   <option value="2">2 Hours ({currentRate * 2} EGP)</option>
@@ -328,39 +343,39 @@ export default function NewSessionDialog({
               <input type="hidden" name="DoneBy" value={loggedInEmployee} />
             </div>
 
-            <div className="bg-slate-800/40 p-3 rounded-xl border border-white/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-xl border app-shell-divider bg-[var(--shell-workspace)]/60 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Field
                 id="issue"
                 name="issue"
-                label="Gaming Session Notes / Controllers"
-                placeholder="e.g. 2 Wireless Controllers"
+                label={isAr ? "ملاحظات الجلسة / الدراعات" : "Session Notes / Controllers"}
+                placeholder={isAr ? "مثال: 2 دراع لاسلكي" : "e.g. 2 Wireless Controllers"}
+                className="h-10 text-sm font-normal"
               />
               <Field
                 id="Notes"
                 name="Notes"
-                label="Additional Notes"
-                placeholder="Special requests"
+                label={isAr ? "ملاحظات إضافية" : "Additional Notes"}
+                placeholder={isAr ? "طلبات خاصة" : "Special requests"}
+                className="h-10 text-sm font-normal"
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-              <Button
+            <div className="flex justify-end gap-2.5 pt-4 border-t app-shell-divider">
+              <button
                 type="button"
-                variant="destructive"
                 onClick={() => onOpenChange(false)}
-                className="h-10 px-4 text-xs font-semibold"
+                className="h-10 px-4 rounded-xl border app-shell-divider text-xs font-semibold hover:bg-[var(--shell-hover)] transition-colors"
               >
-                Cancel
-              </Button>
-              <Button
+                {isAr ? "إلغاء" : "Cancel"}
+              </button>
+              <button
                 type="submit"
-                variant="success"
                 disabled={submitting || inUseDevices.has(selectedVendor) || downDevices.has(selectedVendor)}
-                className="h-10 px-6 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                <PlusCircle className="w-4 h-4 mr-2" />
-                Start Session
-              </Button>
+                <PlusCircle className="w-4 h-4" />
+                <span>{isAr ? "بدء الجلسة" : "Start Session"}</span>
+              </button>
             </div>
           </form>
         </div>

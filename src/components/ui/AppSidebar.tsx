@@ -1,20 +1,25 @@
-import React from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import React, { useEffect } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Archive,
   Gamepad2,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   Shield,
   TrendingUp,
-  User,
   Users,
   Wrench,
   X,
 } from "./Icons";
 import { useLanguage } from "../../context/LanguageContext";
+
+interface NavItemConfig {
+  to: string;
+  label: string;
+  Icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
+  end?: boolean;
+}
 
 interface AppSidebarProps {
   open: boolean;
@@ -27,7 +32,7 @@ interface AppSidebarProps {
   onLogout: () => void;
 }
 
-const getAvatarGradient = (color: string) => {
+const getAvatarColorClass = (color: string) => {
   switch (color) {
     case "blue":
       return "bg-blue-600";
@@ -47,7 +52,6 @@ const getAvatarGradient = (color: string) => {
 export function AppSidebar({
   open,
   onCloseMobile,
-  onToggleCollapse,
   username,
   isAdmin,
   avatarColor,
@@ -55,10 +59,21 @@ export function AppSidebar({
   onLogout,
 }: AppSidebarProps) {
   const { language, isRtl, t } = useLanguage();
-  const navigate = useNavigate();
+  const location = useLocation();
   const isAr = language === "ar";
 
-  const mainLinks = [
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && window.innerWidth < 1024) {
+        onCloseMobile();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onCloseMobile]);
+
+  const workspaceItems: NavItemConfig[] = [
     {
       to: "/",
       label: t("jobs"),
@@ -71,141 +86,107 @@ export function AppSidebar({
       label: t("archiveTable"),
       Icon: Archive,
     },
-    {
-      to: "/Profits",
-      label: t("profits"),
-      Icon: TrendingUp,
-    },
-    {
-      to: "/Maintenance",
-      label: t("maintenanceNav"),
-      Icon: Wrench,
-    },
   ];
 
-  const adminLinks = isAdmin
+  const operationsItems: NavItemConfig[] = [
+    { to: "/Profits", label: t("profits"), Icon: TrendingUp },
+    { to: "/Maintenance", label: t("maintenanceNav"), Icon: Wrench },
+  ];
+
+  const adminItems: NavItemConfig[] = isAdmin
     ? [
         {
           to: "/Users",
           label: isAr ? "إدارة المستخدمين" : "Users Management",
           Icon: Users,
         },
-        {
-          to: "/Admin",
-          label: t("adminMode"),
-          Icon: Shield,
-        },
+        { to: "/Admin", label: t("adminMode"), Icon: Shield },
       ]
     : [];
 
-  const renderLinks = (collapsed: boolean) => (
-    <div className="flex flex-col gap-1">
-      {!collapsed && (
-        <div className="px-2.5 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
-          {isAr ? "العمليات" : "Operations"}
-        </div>
-      )}
-      {mainLinks.map(({ to, label, Icon, badge, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          onClick={onCloseMobile}
-          title={collapsed ? label : undefined}
-        >
-          {({ isActive }) => (
-            <div
-              data-active={isActive ? "true" : "false"}
-              className={`app-shell-nav-item flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors ${
-                collapsed ? "justify-center" : "justify-between"
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <Icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span className="truncate">{label}</span>}
-              </div>
-              {!collapsed && badge !== undefined && (
-                <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5 text-[11px] font-semibold">
-                  {badge}
-                </span>
-              )}
-            </div>
-          )}
-        </NavLink>
-      ))}
-
-      {adminLinks.length > 0 && (
-        <>
-          <div className="my-2 border-t app-shell-divider" />
-          {!collapsed && (
-            <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
-              {isAr ? "الإدارة" : "Administration"}
-            </div>
-          )}
-          {adminLinks.map(({ to, label, Icon }) => (
-            <NavLink key={to} to={to} onClick={onCloseMobile}>
-              {({ isActive }) => (
-                <div
-                  data-active={isActive ? "true" : "false"}
-                  title={collapsed ? label : undefined}
-                  className={`app-shell-nav-item flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm transition-colors ${
-                    collapsed ? "justify-center" : ""
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{label}</span>}
-                </div>
-              )}
-            </NavLink>
-          ))}
-        </>
-      )}
-    </div>
-  );
-
-  const renderFooter = (collapsed: boolean) => (
-    <div className="mt-auto pt-3 border-t app-shell-divider space-y-1.5">
-      <button
-        type="button"
-        onClick={() => {
-          navigate("/Profile");
-          onCloseMobile();
-        }}
-        title={collapsed ? t("profile") : undefined}
-        className={`app-shell-btn w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-sm ${
-          collapsed ? "justify-center" : ""
-        }`}
-      >
-        <div
-          className={`h-7 w-7 rounded-full ${getAvatarGradient(
-            avatarColor
-          )} flex items-center justify-center text-xs font-bold text-white shrink-0 user-avatar-letter`}
-        >
-          {(username || "U").charAt(0).toUpperCase()}
-        </div>
-        {!collapsed && (
-          <div className="min-w-0 text-start">
-            <div className="truncate text-xs font-semibold text-[var(--shell-text)]">
-              {username}
-            </div>
-            <div className="truncate text-[11px] text-[var(--shell-text-muted)]">
-              {isAdmin ? (isAr ? "مدير النظام" : "Administrator") : isAr ? "موظف" : "Staff"}
-            </div>
+  const renderSection = (
+    title: string,
+    items: NavItemConfig[],
+    collapsed: boolean,
+    showDividerWhenCollapsed = false,
+    isMobileDrawer = false
+  ) => {
+    if (items.length === 0) return null;
+    return (
+      <div className={collapsed ? "mb-1.5 last:mb-0" : "mb-4 last:mb-0"}>
+        {collapsed ? (
+          showDividerWhenCollapsed && (
+            <div className="mx-2 my-2 border-t app-shell-divider" aria-hidden="true" />
+          )
+        ) : (
+          <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)] truncate">
+            {title}
           </div>
         )}
-      </button>
 
-      <button
-        type="button"
-        onClick={onLogout}
-        title={collapsed ? (isAr ? "تسجيل الخروج" : "Sign Out") : undefined}
-        className={`app-shell-btn w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-red-400 hover:text-red-300 ${
-          collapsed ? "justify-center" : ""
-        }`}
-      >
-        <LogOut className="h-4 w-4 shrink-0" />
-        {!collapsed && <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>}
-      </button>
+        <div className={collapsed ? "space-y-1 flex flex-col items-center" : "space-y-0.5"}>
+          {items.map(({ to, label, Icon, badge, end }) => {
+            const active = end
+              ? location.pathname === to
+              : location.pathname.toLowerCase() === to.toLowerCase();
+
+            return (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={onCloseMobile}
+                title={collapsed ? label : undefined}
+                data-active={active ? "true" : "false"}
+                className={
+                  collapsed
+                    ? "app-shell-nav-item relative w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
+                    : isMobileDrawer
+                      ? "app-shell-nav-item w-full text-start flex items-center justify-between gap-2.5 h-11 px-3 rounded-xl text-[15px] transition-colors cursor-pointer"
+                      : "app-shell-nav-item w-full text-start flex items-center justify-between gap-2.5 h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer"
+                }
+              >
+                {collapsed ? (
+                  <>
+                    <Icon className="w-[18px] h-[18px] shrink-0 opacity-90" />
+                    {badge !== undefined && (
+                      <span
+                        className={`absolute -top-0.5 -end-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold tabular-nums ${
+                          active
+                            ? "bg-emerald-600 text-white"
+                            : "bg-amber-500 text-slate-950"
+                        }`}
+                      >
+                        {badge > 99 ? "99+" : badge}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <Icon className="w-4 h-4 shrink-0 opacity-85" />
+                      <span className="truncate">{label}</span>
+                    </span>
+                    {badge !== undefined && (
+                      <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
+                        {badge}
+                      </span>
+                    )}
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const renderSections = (collapsed: boolean, isMobileDrawer = false) => (
+    <div className="flex-1 overflow-y-auto shell-scroll">
+      {renderSection(isAr ? "مساحة العمل" : "Workspace", workspaceItems, collapsed, false, isMobileDrawer)}
+      {renderSection(isAr ? "العمليات" : "Operations", operationsItems, collapsed, true, isMobileDrawer)}
+      {renderSection(isAr ? "الإدارة" : "Administration", adminItems, collapsed, true, isMobileDrawer)}
     </div>
   );
 
@@ -214,14 +195,10 @@ export function AppSidebar({
       {/* Desktop Sidebar */}
       <aside
         className={`app-shell-panel hidden lg:flex flex-col shrink-0 py-3 px-2 transition-all duration-200 select-none ${
-          open ? "w-[252px]" : "w-[60px]"
+          open ? "w-[252px]" : "w-[56px]"
         }`}
       >
-        <div className="flex-1 overflow-y-auto shell-scroll">
-          {renderLinks(!open)}
-        </div>
-
-        {renderFooter(!open)}
+        {renderSections(!open, false)}
       </aside>
 
       {/* Mobile Drawer */}
@@ -258,11 +235,33 @@ export function AppSidebar({
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto shell-scroll">
-                {renderLinks(false)}
-              </div>
+              {renderSections(false, true)}
 
-              {renderFooter(false)}
+              <div className="mt-auto pt-3 border-t app-shell-divider space-y-2">
+                <div className="flex items-center gap-2.5 px-2 py-1.5">
+                  <div
+                    className={`h-7 w-7 rounded-full ${getAvatarColorClass(
+                      avatarColor
+                    )} flex items-center justify-center text-xs font-bold text-white shrink-0 user-avatar-letter`}
+                  >
+                    {(username || "U").charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold">{username}</div>
+                    <div className="truncate text-[11px] text-[var(--shell-text-muted)]">
+                      {isAdmin ? (isAr ? "مدير النظام" : "Administrator") : isAr ? "موظف" : "Staff"}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="app-shell-btn w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-red-400 hover:text-red-300"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" />
+                  <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
+                </button>
+              </div>
             </motion.aside>
           </motion.div>
         )}

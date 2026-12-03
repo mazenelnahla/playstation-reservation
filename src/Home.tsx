@@ -1,13 +1,25 @@
 import React, { useEffect, useState } from "react";
-import { PlusIcon,Gamepad2 } from "lucide-react";
-import Button from "./components/ui/Button";
+import { Gamepad2, Timer, CheckCircle2, Wallet } from "lucide-react";
 import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
 import { load, updateRecord, DataRecord } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
 
 export default function HomePage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const isAr = language === "ar";
+  const username = localStorage.getItem("username") || "";
+  const hour = new Date().getHours();
+  const greeting = isAr
+    ? hour < 12
+      ? "صباح الخير"
+      : "مساء الخير"
+    : hour < 12
+      ? "Good morning"
+      : hour < 18
+        ? "Good afternoon"
+        : "Good evening";
+
   const [items, setItems] = useState<DataRecord[]>([]);
   const [dataEntryOpen, setDataEntryOpen] = useState(false);
 
@@ -35,108 +47,78 @@ export default function HomePage() {
     }
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+  const completedToday = items.filter((r) => r.Date_out?.startsWith(today));
+  const activeCount = items.filter((r) => !r.Date_out?.trim()).length;
+  const revenue = items
+    .filter((r) => (r.Date_out || r.Date_in || "").startsWith(today))
+    .reduce(
+      (sum, r) =>
+        sum + (parseFloat(String(r.MaintinancePrice).replace(/[^0-9.-]+/g, "")) || 0),
+      0
+    );
+
+  const metrics = [
+    { label: t("activeSessionsCard"), value: activeCount, Icon: Timer, tone: "emerald" },
+    {
+      label: t("currentCapacityCard"),
+      value: `${Math.min(100, Math.round((activeCount / 10) * 100))}%`,
+      Icon: Gamepad2,
+      tone: "violet",
+    },
+    {
+      label: t("completedTodayCard"),
+      value: completedToday.length,
+      Icon: CheckCircle2,
+      tone: "blue",
+    },
+    {
+      label: t("todaysRevenue"),
+      value: `EGP ${revenue.toFixed(2)}`,
+      Icon: Wallet,
+      tone: "amber",
+    },
+  ];
+
   return (
-    <div className="w-full space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
-        <div className="flex items-center gap-3">
-
-          <div>
-            <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">{t("homeTitle")}</h1>
-            <p className="text-xs text-slate-400 light:text-slate-500">
-              {t("homeSub")}
-            </p>
-          </div>
+    <div className="staff-dashboard w-full space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white light:text-slate-900">
+            {username ? `${greeting}, ${username}` : greeting}
+          </h1>
+          <p className="staff-dashboard-muted text-xs sm:text-sm">{t("homeSub")}</p>
         </div>
 
-        <Button
-          size="sm"
-          className="h-10 px-5 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shrink-0 border border-emerald-400/30"
+        <button
+          type="button"
           onClick={() => setDataEntryOpen(true)}
+          aria-haspopup="dialog"
+          className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
-          <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+          <span>+</span>
           <span>{t("addJob")}</span>
-        </Button>
+        </button>
       </div>
 
-      {/* Overview Stat Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {/* Today's Revenue */}
-        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-emerald-500/30 light:border-emerald-300 p-5 shadow-xl">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 light:text-emerald-700">{t("todaysRevenue")}</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 light:bg-emerald-100 text-emerald-300 light:text-emerald-800 border border-emerald-500/30 light:border-emerald-300">
-              {t("live")}
-            </span>
+      <dl className="staff-dashboard-metrics">
+        {metrics.map(({ label, value, Icon, tone }) => (
+          <div key={label} className="staff-dashboard-metric" data-tone={tone}>
+            <dt>
+              <Icon size={17} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{value}</dd>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 tracking-tight my-1">
-            EGP {items
-              .filter((r) => {
-                const today = new Date().toISOString().substring(0, 10);
-                return (r.Date_out || r.Date_in || "").startsWith(today);
-              })
-              .reduce((sum, r) => sum + (parseFloat(String(r.MaintinancePrice).replace(/[^0-9.-]+/g, "")) || 0), 0)
-              .toFixed(2)}
-          </div>
-        </div>
+        ))}
+      </dl>
 
-        {/* Active Sessions */}
-        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-teal-500/30 light:border-teal-300 p-5 shadow-xl">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-teal-400 light:text-teal-700">{t("activeSessionsCard")}</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-teal-500/20 light:bg-teal-100 text-teal-300 light:text-teal-800 border border-teal-500/30 light:border-teal-300">
-              {t("inProgress")}
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 tracking-tight my-1">
-            {items.filter((r) => !r.Date_out).length} <span className="text-xs font-normal text-slate-400 light:text-slate-500">{t("activeCount")}</span>
-          </div>
-        </div>
-
-        {/* Completed Today */}
-        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-blue-500/30 light:border-blue-300 p-5 shadow-xl">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-blue-400 light:text-blue-700">{t("completedTodayCard")}</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/20 light:bg-blue-100 text-blue-300 light:text-blue-800 border border-blue-500/30 light:border-blue-300">
-              {t("checkedOut")}
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 tracking-tight my-1">
-            {items.filter((r) => {
-              const today = new Date().toISOString().substring(0, 10);
-              return r.Date_out && r.Date_out.startsWith(today);
-            }).length} <span className="text-xs font-normal text-slate-400 light:text-slate-500">{t("sessionsCount")}</span>
-          </div>
-        </div>
-
-        {/* Current Capacity */}
-        <div className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-purple-500/30 light:border-purple-300 p-5 shadow-xl">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-400 light:text-purple-700">{t("currentCapacityCard")}</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 light:bg-purple-100 text-purple-300 light:text-purple-800 border border-purple-500/30 light:border-purple-300">
-              {t("occupancy")}
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 tracking-tight my-1">
-            {Math.min(100, Math.round((items.filter((r) => !r.Date_out).length / 10) * 100))}%
-          </div>
-          <div className="w-full bg-slate-800 light:bg-slate-200 h-1.5 rounded-full overflow-hidden mt-2">
-            <div
-              className="bg-purple-400 light:bg-purple-600 h-full rounded-full transition-all duration-300"
-              style={{ width: `${Math.min(100, Math.round((items.filter((r) => !r.Date_out).length / 10) * 100))}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Categorized Active Stations Grid (Playstation vs PC) */}
       <StationGrid
         sessions={items}
         onRefresh={refreshRecords}
         onSaveOut={saveOut}
       />
 
-      {/* Start Session Dialog */}
       <DataEntryDialog
         open={dataEntryOpen}
         onOpenChange={setDataEntryOpen}

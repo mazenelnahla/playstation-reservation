@@ -9,7 +9,14 @@ function getArg(name, fallback) {
 }
 
 const plan = getArg("plan", "Monthly");
-const days = Number(getArg("days", "30"));
+const planDefaults = {
+  weekly: 7,
+  monthly: 30,
+  yearly: 365,
+  lifetime: 0,
+};
+const defaultDays = planDefaults[plan.toLowerCase()] ?? 30;
+const days = Number(getArg("days", String(defaultDays)));
 const customer = getArg("customer", "");
 const machine = getArg("machine", "");
 

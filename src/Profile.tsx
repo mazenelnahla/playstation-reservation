@@ -120,7 +120,8 @@ export default function Profile() {
         )}
       </div>
 
-      <div className="w-full bg-slate-900 border border-white/10 rounded-2xl p-6 md:p-8 shadow-xl">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 bg-slate-900 border border-white/10 rounded-2xl p-6 space-y-6">
         {error && (
           <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm flex items-center gap-3">
             <AlertCircle className="w-5 h-5 flex-shrink-0" />
@@ -140,7 +141,7 @@ export default function Profile() {
           <div className="p-4 rounded-xl bg-slate-800/40 border border-white/5 space-y-4">
             <div className="flex items-center gap-4">
               <div
-                className={`w-14 h-14 avatar-circle ${selectedColorObj.gradientClass} rounded-full flex items-center justify-center font-bold text-xl shadow-lg border-2 border-white/20`}
+                className={`w-14 h-14 avatar-circle ${selectedColorObj.bgClass} rounded-full flex items-center justify-center font-bold text-xl shadow-lg border-2 border-white/20`}
               >
                 <span className="user-avatar-letter" style={{ color: "#ffffff" }}>
                   {name ? name.charAt(0).toUpperCase() : "U"}
@@ -169,7 +170,7 @@ export default function Profile() {
                       : "border-white/10 bg-slate-800/60 text-slate-300 hover:bg-slate-700/50"
                   }`}
                 >
-                  <span className={`w-4 h-4 rounded-full ${c.gradientClass} border border-white/20`} />
+                  <span className={`w-4 h-4 rounded-full ${c.bgClass} border border-white/20`} />
                   <span>{c.label}</span>
                 </button>
               ))}
@@ -190,7 +191,7 @@ export default function Profile() {
                       : "bg-slate-800 text-slate-300 border-white/10 hover:bg-slate-700"
                   }`}
                 >
-                  🇬🇧 {t("english")}
+                  {t("english")}
                 </button>
                 <button
                   type="button"
@@ -201,7 +202,7 @@ export default function Profile() {
                       : "bg-slate-800 text-slate-300 border-white/10 hover:bg-slate-700"
                   }`}
                 >
-                  🇪🇬 {t("arabic")}
+                  {t("arabic")}
                 </button>
               </div>
             </div>
@@ -299,6 +300,30 @@ export default function Profile() {
             </Button>
           </div>
         </form>
+      </div>
+
+      {/* Right Column: Quick Summary */}
+      <div className="bg-slate-900 border border-white/10 rounded-2xl p-6 space-y-4 h-fit">
+        <div className="flex items-center gap-3">
+          <div className={`w-12 h-12 rounded-full ${selectedColorObj.bgClass} flex items-center justify-center font-bold text-lg text-white shrink-0`}>
+            {name ? name.charAt(0).toUpperCase() : "U"}
+          </div>
+          <div className="min-w-0">
+            <div className="font-semibold text-white truncate">{name || "User"}</div>
+            <div className="text-xs text-slate-400 truncate">{email}</div>
+          </div>
+        </div>
+        <div className="pt-3 border-t border-white/10 text-xs text-slate-400 space-y-1.5">
+          <div className="flex justify-between">
+            <span>{t("role")}</span>
+            <span className="font-semibold text-white">{isAdmin ? t("administrator") : "Staff"}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>{t("language")}</span>
+            <span className="font-semibold text-white uppercase">{language}</span>
+          </div>
+        </div>
+      </div>
       </div>
     </div>
   );

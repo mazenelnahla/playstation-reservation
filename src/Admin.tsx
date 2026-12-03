@@ -85,6 +85,7 @@ export default function AdminPage() {
   const [fontScale, setFontScale] = useState<number>(() => getStoredFontScale());
   const [license, setLicense] = useState<LicenseStatus | null>(null);
   const [renewKey, setRenewKey] = useState("");
+  const [renewPlan, setRenewPlan] = useState<"Weekly" | "Monthly" | "Yearly">("Monthly");
   const [renewMsg, setRenewMsg] = useState("");
   const [techPassword, setTechPassword] = useState("");
   const [resetMsg, setResetMsg] = useState("");

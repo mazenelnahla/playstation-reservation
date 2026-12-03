@@ -210,23 +210,24 @@ export default function Maintenance() {
       </div>
 
       {/* Overview Stat Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Devices Down Card */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-amber-500/40 light:border-amber-300 p-6 shadow-xl"
+          className="staff-dashboard-metric"
+          data-tone="amber"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-400 light:text-amber-700 flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-400 light:text-amber-600 animate-pulse" /> {t("devicesDown")}
+            <span className="text-xs font-semibold text-[var(--staff-label)] flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 text-amber-400" /> {t("devicesDown")}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 light:bg-amber-100 text-amber-300 light:text-amber-800 border border-amber-500/30 light:border-amber-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
               {t("outOfService")}
             </span>
           </div>
-          <div className="text-3xl font-extrabold text-white light:text-slate-900 tracking-tight my-2">
-            {activeDownCount} <span className="text-sm font-normal text-slate-400 light:text-slate-500">{t("activeCount")}</span>
+          <div className="text-2xl font-bold text-[var(--shell-text)] tracking-tight my-1 tabular-nums">
+            {activeDownCount} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
           </div>
         </motion.div>
 
@@ -235,20 +236,21 @@ export default function Maintenance() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-red-500/40 light:border-red-300 p-6 shadow-xl"
+          className="staff-dashboard-metric"
+          data-tone="red"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-red-400 light:text-red-700 flex items-center gap-1.5">
-              <DollarSign className="w-4 h-4 text-red-400 light:text-red-600" /> {t("totalExpenses")}
+            <span className="text-xs font-semibold text-[var(--staff-label)] flex items-center gap-1.5">
+              <DollarSign className="w-4 h-4 text-red-400" /> {t("totalExpenses")}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 light:bg-red-100 text-red-300 light:text-red-800 border border-red-500/30 light:border-red-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-300 border border-red-500/30">
               {t("profitDeducted")}
             </span>
           </div>
-          <div className="text-3xl font-extrabold text-red-400 light:text-red-600 tracking-tight my-2">
+          <div className="text-2xl font-bold text-red-400 tracking-tight my-1 tabular-nums">
             EGP {totalExpense.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <p className="text-xs text-slate-400 light:text-slate-500">Automatically subtracted from Gross Profit</p>
+          <p className="text-xs text-[var(--staff-muted)]">Automatically subtracted from Gross Profit</p>
         </motion.div>
 
         {/* Repaired / Fixed Devices Card */}
@@ -256,18 +258,19 @@ export default function Maintenance() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-emerald-500/40 light:border-emerald-300 p-6 shadow-xl"
+          className="staff-dashboard-metric"
+          data-tone="emerald"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 light:text-emerald-700 flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-emerald-400 light:text-emerald-600" /> {t("fixedRestored")}
+            <span className="text-xs font-semibold text-[var(--staff-label)] flex items-center gap-1.5">
+              <CheckCircle className="w-4 h-4 text-emerald-400" /> {t("fixedRestored")}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 light:bg-emerald-100 text-emerald-300 light:text-emerald-800 border border-emerald-500/30 light:border-emerald-300">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
               {t("ready")}
             </span>
           </div>
-          <div className="text-3xl font-extrabold text-white light:text-slate-900 tracking-tight my-2">
-            {repairedCount} <span className="text-sm font-normal text-slate-400 light:text-slate-500">{t("activeCount")}</span>
+          <div className="text-2xl font-bold text-[var(--shell-text)] tracking-tight my-1 tabular-nums">
+            {repairedCount} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
           </div>
         </motion.div>
       </div>

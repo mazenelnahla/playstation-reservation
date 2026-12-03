@@ -95,8 +95,17 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
     },
   };
 
+  const isLight = theme === "light";
+
   return (
-    <div className="fixed inset-0 w-full h-[100dvh] bg-slate-900 light:bg-slate-100 flex items-center justify-center p-3 overflow-hidden">
+    <div
+      className="fixed inset-0 w-full h-[100dvh] flex items-center justify-center p-3 overflow-hidden"
+      style={{
+        background: isLight
+          ? "linear-gradient(160deg, #f7f4ee 0%, #ede7dc 55%, #e5dfd3 100%)"
+          : "linear-gradient(160deg, #100f0e 0%, #171512 52%, #0e0d0c 100%)",
+      }}
+    >
       {/* Top Header Control Buttons: Theme & Language Toggles */}
       <div className="absolute top-4 right-4 z-50 flex items-center gap-2">
         <button

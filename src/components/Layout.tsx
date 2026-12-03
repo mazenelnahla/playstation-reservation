@@ -1,7 +1,7 @@
 import React, { useState, ReactNode, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { HeaderNavbar, MobileBottomNavbar } from "./ui/NavigationBars";
+import { HeaderNavbar, MobileBottomNavbar, ActiveAlertItem } from "./ui/NavigationBars";
 import { AppSidebar } from "./ui/AppSidebar";
 import { RightContextPanel, ShellStationSummary } from "./ui/RightContextPanel";
 import { CommandPalette } from "./ui/CommandPalette";
@@ -10,6 +10,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { Bell, X } from "./ui/Icons";
 import {
   isAlertsEnabled,
+  setAlertsEnabledStorage,
   unlockNotificationAudio,
   playNewRequestSound,
   sendBrowserRequestNotification,
@@ -60,6 +61,8 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     () => localStorage.getItem("avatarColor") || "emerald"
   );
   const [summary, setSummary] = useState<ShellStationSummary>(DEFAULT_SUMMARY);
+  const [alertsEnabled, setAlertsEnabled] = useState<boolean>(() => isAlertsEnabled());
+  const [activeAlerts, setActiveAlerts] = useState<ActiveAlertItem[]>([]);
   const [sessionToast, setSessionToast] = useState<SessionToastInfo | null>(null);
   const alertedSessionsRef = useRef<Set<string>>(new Set());
   const toastTimerRef = useRef<number | null>(null);
@@ -71,6 +74,14 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     const next: "dark" | "light" =
       resolveTheme(getThemePreference()) === "dark" ? "light" : "dark";
     setTheme(setThemePreference(next));
+  };
+
+  const toggleAlerts = () => {
+    setAlertsEnabled((prev) => {
+      const next = !prev;
+      setAlertsEnabledStorage(next);
+      return next;
+    });
   };
 
   const loadProfile = () => {
@@ -130,18 +141,20 @@ function AppShellLayoutInner({ children }: LayoutProps) {
           : 0;
 
         // Check for sessions <= 5 min remaining or overdue
-        if (isAlertsEnabled()) {
-          const now = Date.now();
-          for (const s of activeList) {
-            const startStr = s.startTime || s.Date_in;
-            const bookedHours = Number(s.gameType || s.ModelName || 0);
-            if (!startStr || !bookedHours) continue;
-            const endMs = new Date(startStr).getTime() + bookedHours * 3600 * 1000;
-            const remainingMs = endMs - now;
-            const stationName = s.stationName || s.VendorName || "Station";
-            const customerName = s.customerName || s.CustomerName || "Guest";
+        const currentAlerts: ActiveAlertItem[] = [];
+        const now = Date.now();
+        for (const s of activeList) {
+          const startStr = s.startTime || s.Date_in;
+          const bookedHours = Number(s.gameType || s.ModelName || 0);
+          if (!startStr || !bookedHours) continue;
+          const endMs = new Date(startStr).getTime() + bookedHours * 3600 * 1000;
+          const remainingMs = endMs - now;
+          const stationName = s.stationName || s.VendorName || "Station";
+          const customerName = s.customerName || s.CustomerName || "Guest";
 
-            if (remainingMs <= 0 && !alertedSessionsRef.current.has(`${s.id}-overdue`)) {
+          if (remainingMs <= 0) {
+            currentAlerts.push({ id: s.id, stationName, customerName, type: "overdue" });
+            if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-overdue`)) {
               alertedSessionsRef.current.add(`${s.id}-overdue`);
               void playNewRequestSound();
               setSessionToast({ id: s.id, stationName, customerName, type: "overdue" });
@@ -151,11 +164,10 @@ function AppShellLayoutInner({ children }: LayoutProps) {
               });
               if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
               toastTimerRef.current = window.setTimeout(() => setSessionToast(null), 6000);
-            } else if (
-              remainingMs > 0 &&
-              remainingMs <= 5 * 60 * 1000 &&
-              !alertedSessionsRef.current.has(`${s.id}-warn`)
-            ) {
+            }
+          } else if (remainingMs <= 5 * 60 * 1000) {
+            currentAlerts.push({ id: s.id, stationName, customerName, type: "warning" });
+            if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-warn`)) {
               alertedSessionsRef.current.add(`${s.id}-warn`);
               void playNewRequestSound();
               setSessionToast({ id: s.id, stationName, customerName, type: "warning" });
@@ -168,6 +180,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
             }
           }
         }
+        setActiveAlerts(currentAlerts);
 
         setSummary({
           totalStations: Array.isArray(stations) ? stations.length : 0,
@@ -218,9 +231,15 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         onToggleSidebar={toggleSidebar}
         onToggleRightPanel={toggleRightPanel}
         rightPanelOpen={rightPanelOpen}
-        onOpenCommand={() => setCommandOpen(true)}
         theme={theme}
         toggleTheme={toggleTheme}
+        username={username}
+        isAdmin={isAdmin}
+        avatarColor={avatarColor}
+        alertsEnabled={alertsEnabled}
+        onToggleAlerts={toggleAlerts}
+        activeAlerts={activeAlerts}
+        onLogout={handleLogout}
       />
 
       <div className="flex-1 min-h-0 flex gap-[10px] px-0 lg:px-[10px] pb-0 lg:pb-[10px]">
