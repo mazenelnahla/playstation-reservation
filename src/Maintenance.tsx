@@ -412,7 +412,6 @@ export default function Maintenance() {
             headerLabel: t("colCostEgp"),
             minWidth: 120,
             flex: 0.9,
-            align: "end",
             accessor: (log) => Number(log.cost || 0),
             render: (log) => (
               <span className="font-extrabold text-red-400 tabular-nums whitespace-nowrap">

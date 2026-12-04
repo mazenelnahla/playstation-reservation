@@ -12,7 +12,8 @@ import {
   isAlertsEnabled,
   setAlertsEnabledStorage,
   unlockNotificationAudio,
-  playNewRequestSound,
+  playSessionAlertSound,
+  useAlertSoundsEnabled,
   sendBrowserRequestNotification,
 } from "../lib/requestNotifier";
 import {
@@ -61,7 +62,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     () => localStorage.getItem("avatarColor") || "emerald"
   );
   const [summary, setSummary] = useState<ShellStationSummary>(DEFAULT_SUMMARY);
-  const [alertsEnabled, setAlertsEnabled] = useState<boolean>(() => isAlertsEnabled());
+  const alertsEnabled = useAlertSoundsEnabled();
   const [activeAlerts, setActiveAlerts] = useState<ActiveAlertItem[]>([]);
   const [sessionToast, setSessionToast] = useState<SessionToastInfo | null>(null);
   const alertedSessionsRef = useRef<Set<string>>(new Set());
@@ -85,11 +86,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   };
 
   const toggleAlerts = () => {
-    setAlertsEnabled((prev) => {
-      const next = !prev;
-      setAlertsEnabledStorage(next);
-      return next;
-    });
+    setAlertsEnabledStorage(!isAlertsEnabled());
   };
 
   const loadProfile = () => {
@@ -164,7 +161,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
             currentAlerts.push({ id: s.id, stationName, customerName, type: "overdue" });
             if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-overdue`)) {
               alertedSessionsRef.current.add(`${s.id}-overdue`);
-              void playNewRequestSound();
+              void playSessionAlertSound("overdue");
               setSessionToast({ id: s.id, stationName, customerName, type: "overdue" });
               sendBrowserRequestNotification({
                 title: `${stationName} Time Up!`,
@@ -177,7 +174,7 @@ function AppShellLayoutInner({ children }: LayoutProps) {
             currentAlerts.push({ id: s.id, stationName, customerName, type: "warning" });
             if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-warn`)) {
               alertedSessionsRef.current.add(`${s.id}-warn`);
-              void playNewRequestSound();
+              void playSessionAlertSound("warning");
               setSessionToast({ id: s.id, stationName, customerName, type: "warning" });
               sendBrowserRequestNotification({
                 title: `${stationName} Ending Soon`,
@@ -233,16 +230,17 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   return (
     <div
       dir={isRtl ? "rtl" : "ltr"}
-      className="app-shell-chrome h-screen w-full overflow-hidden flex flex-col"
+      className="app-shell-chrome h-dvh w-full overflow-hidden flex flex-col"
     >
       <HeaderNavbar
+        sidebarOpen={sidebarOpen}
         onToggleSidebar={toggleSidebar}
+        onOpenCommand={() => setCommandOpen(true)}
         onToggleRightPanel={toggleRightPanel}
         rightPanelOpen={rightPanelOpen}
         theme={theme}
         themePreference={themePreference}
         onSelectTheme={handleSelectTheme}
-        toggleTheme={toggleTheme}
         username={username}
         isAdmin={isAdmin}
         avatarColor={avatarColor}
@@ -256,15 +254,12 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         <AppSidebar
           open={sidebarOpen}
           onCloseMobile={() => setSidebarOpen(false)}
-          onToggleCollapse={toggleSidebar}
-          username={username}
           isAdmin={isAdmin}
-          avatarColor={avatarColor}
           activeSessionsCount={summary.activeSessions}
           onLogout={handleLogout}
         />
 
-        <main className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6 pb-20 lg:pb-6">
+        <main className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6">
           {children}
         </main>
 

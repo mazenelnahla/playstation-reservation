@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDown,
   ArrowUp,
@@ -86,8 +87,8 @@ export function DataGrid<T>({
   printHeader,
   onFilteredDataChange,
 }: DataGridProps<T>) {
-  const { language } = useLanguage();
-  const isAr = language === "ar";
+  const { isRtl: isAr } = useLanguage();
+  const direction = isAr ? "rtl" : "ltr";
 
   const density = defaultDensity;
   const [quickSearch, setQuickSearch] = useState("");
@@ -104,21 +105,83 @@ export function DataGrid<T>({
     return init;
   });
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
-  const [openColMenu, setOpenColMenu] = useState<string | null>(null);
-  const [colsPopoverOpen, setColsPopoverOpen] = useState(false);
+  const [openColMenu, setOpenColMenu] = useState<{ key: string; trigger: HTMLButtonElement } | null>(null);
+  const colMenuId = useId();
+  const gridViewportRef = useRef<HTMLDivElement | null>(null);
+  const colMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const dismissColumnMenu = () => {
+    openColMenu?.trigger.focus({ preventScroll: true });
+    setOpenColMenu(null);
+  };
 
-  useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+  useLayoutEffect(() => {
+    const menu = colMenuRef.current;
+    const gridViewport = gridViewportRef.current;
+    if (!openColMenu || !menu || !gridViewport) return;
+
+    const { trigger } = openColMenu;
+    const visualViewport = window.visualViewport;
+
+    const positionMenu = () => {
+      const anchor = trigger.getBoundingClientRect();
+      const grid = gridViewport.getBoundingClientRect();
+      const viewLeft = visualViewport?.offsetLeft ?? 0;
+      const viewTop = visualViewport?.offsetTop ?? 0;
+      const viewRight = viewLeft + (visualViewport?.width ?? window.innerWidth);
+      const viewBottom = viewTop + (visualViewport?.height ?? window.innerHeight);
+      if (
+        !trigger.isConnected ||
+        anchor.right <= Math.max(grid.left, viewLeft) ||
+        anchor.left >= Math.min(grid.right, viewRight) ||
+        anchor.bottom <= Math.max(grid.top, viewTop) ||
+        anchor.top >= Math.min(grid.bottom, viewBottom)
+      ) {
         setOpenColMenu(null);
-        setColsPopoverOpen(false);
+        return;
+      }
+
+      const gutter = 8;
+      const width = Math.max(0, Math.min(256, viewRight - viewLeft - gutter * 2));
+      const desiredLeft = isAr ? anchor.right - width : anchor.left;
+      const left = Math.max(viewLeft + gutter, Math.min(desiredLeft, viewRight - width - gutter));
+      const below = viewBottom - anchor.bottom - gutter * 2;
+      const above = anchor.top - viewTop - gutter * 2;
+      const openAbove = below < menu.scrollHeight && above > below;
+
+      menu.style.width = `${width}px`;
+      menu.style.left = `${left}px`;
+      menu.style.maxHeight = `${Math.max(0, openAbove ? above : below)}px`;
+      menu.style.top = openAbove ? "auto" : `${anchor.bottom + gutter}px`;
+      menu.style.bottom = openAbove ? `${window.innerHeight - anchor.top + gutter}px` : "auto";
+    };
+
+    const handleOutside = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && !menu.contains(target) && !trigger.contains(target)) {
+        setOpenColMenu(null);
       }
     };
-    document.addEventListener("mousedown", handleOutside);
-    return () => document.removeEventListener("mousedown", handleOutside);
-  }, []);
+
+    menu.style.width = "256px";
+    positionMenu();
+    menu.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+    document.addEventListener("pointerdown", handleOutside);
+    document.addEventListener("focusin", handleOutside);
+    window.addEventListener("scroll", positionMenu, true);
+    window.addEventListener("resize", positionMenu);
+    visualViewport?.addEventListener("resize", positionMenu);
+    visualViewport?.addEventListener("scroll", positionMenu);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside);
+      document.removeEventListener("focusin", handleOutside);
+      window.removeEventListener("scroll", positionMenu, true);
+      window.removeEventListener("resize", positionMenu);
+      visualViewport?.removeEventListener("resize", positionMenu);
+      visualViewport?.removeEventListener("scroll", positionMenu);
+    };
+  }, [openColMenu, isAr]);
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenCols[c.key]),
@@ -237,7 +300,7 @@ export function DataGrid<T>({
   };
 
   return (
-    <div ref={rootRef} className="space-y-3">
+    <div dir={direction} className="space-y-3">
       {/* DataGrid Toolbar (only shown when searchable, toolbarActions, or active filters/sort) */}
       {(searchable || toolbarActions || activeFilterCount > 0 || sortCol) && (
         <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
@@ -292,9 +355,8 @@ export function DataGrid<T>({
       {/* Main DataGrid Viewport — scrollable within full page height */}
       <div
         id={printId}
-        className={`rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] max-h-[calc(100dvh-260px)] print:max-h-none print:border-0 print:overflow-visible ${
-          openColMenu ? "overflow-visible" : "overflow-y-auto overflow-x-auto shell-scroll"
-        }`}
+        ref={gridViewportRef}
+        className="data-grid-viewport max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)] shell-scroll print:max-h-none print:overflow-visible print:border-0"
         style={{
           WebkitPrintColorAdjust: "exact",
           printColorAdjust: "exact",
@@ -311,7 +373,7 @@ export function DataGrid<T>({
           <div
             role="row"
             style={{ gridTemplateColumns }}
-            className="sticky top-0 z-20 grid items-center border-b border-[var(--shell-border)] bg-[var(--shell-workspace)]/95 backdrop-blur-md select-none"
+            className="sticky top-0 z-20 grid items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none"
           >
             {visibleColumns.map((col) => {
               const isSorted = sortCol === col.key;
@@ -320,7 +382,7 @@ export function DataGrid<T>({
               const isFiltered =
                 Boolean(filterText.trim()) ||
                 Boolean(col.filterOptions && optVal !== (col.defaultFilterOption ?? "all"));
-              const isMenuOpen = openColMenu === col.key;
+              const isMenuOpen = openColMenu?.key === col.key;
               const canSort = col.sortable !== false && Boolean(col.accessor);
               const canFilter = col.filterable !== false && Boolean(col.accessor || col.filterFn);
 
@@ -343,7 +405,7 @@ export function DataGrid<T>({
                   aria-sort={
                     isSorted ? (sortDir === "asc" ? "ascending" : "descending") : "none"
                   }
-                  className={`group relative flex items-center gap-1.5 px-3.5 py-3 text-[11px] font-bold uppercase tracking-wider text-[var(--shell-text-secondary)] ${getAlignClasses(
+                  className={`group relative flex min-w-0 items-center gap-1.5 border-e border-[var(--data-grid-border)] px-3.5 last:border-e-0 py-3 text-[11px] font-bold uppercase tracking-wider text-[var(--shell-text-secondary)] ${getAlignClasses(
                     col.align
                   )} ${col.noPrint ? "no-print" : ""}`}
                 >
@@ -351,13 +413,13 @@ export function DataGrid<T>({
                     type="button"
                     disabled={!canSort}
                     onClick={handleHeaderSort}
-                    className={`inline-flex items-center gap-1.5 truncate ${
+                    className={`inline-flex min-w-0 items-center gap-1.5 leading-tight [text-align:inherit] ${
                       canSort
                         ? "cursor-pointer hover:text-[var(--shell-text)]"
                         : "cursor-default"
                     } ${isSorted ? "text-indigo-400 light:text-indigo-600" : ""}`}
                   >
-                    <span className="truncate">{col.header}</span>
+                    <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{col.header}</span>
                     {canSort && (
                       <span className="no-print inline-flex shrink-0">
                         {isSorted ? (
@@ -378,34 +440,48 @@ export function DataGrid<T>({
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setOpenColMenu(isMenuOpen ? null : col.key);
-                        setColsPopoverOpen(false);
+                        setOpenColMenu(isMenuOpen ? null : { key: col.key, trigger: e.currentTarget });
                       }}
-                      className={`no-print p-1 rounded-md transition-all shrink-0 ${
+                      className={`no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors sm:h-6 sm:w-6 ${
                         isFiltered || isMenuOpen
                           ? "opacity-100 text-indigo-400 light:text-indigo-600 bg-indigo-500/15"
-                          : "opacity-0 group-hover:opacity-100 text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)]"
+                          : "opacity-70 hover:opacity-100 focus-visible:opacity-100 text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)]"
                       }`}
+                      aria-expanded={isMenuOpen}
+                      aria-controls={isMenuOpen ? colMenuId : undefined}
+                      aria-haspopup="dialog"
                       title={isAr ? "تصفية وترتيب" : "Filter & Sort"}
                     >
                       <Filter className="h-3 w-3" />
                     </button>
                   )}
 
-                  {isMenuOpen && (
+                  {isMenuOpen && createPortal(
                     <div
+                      ref={colMenuRef}
+                      dir={direction}
+                      id={colMenuId}
+                      role="dialog"
+                      aria-labelledby={`${colMenuId}-title`}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          event.stopPropagation();
+                          dismissColumnMenu();
+                        }
+                      }}
                       onClick={(e) => e.stopPropagation()}
-                      className="app-shell-popover no-print absolute top-full start-2 mt-1 z-50 w-56 rounded-xl p-2.5 text-start font-normal normal-case tracking-normal text-xs space-y-2"
+                      className="app-shell-popover no-print fixed z-50 space-y-2 overflow-y-auto overscroll-contain rounded-xl p-2.5 text-start text-xs font-normal normal-case tracking-normal"
                     >
                       <div className="flex items-center justify-between border-b border-[var(--shell-border)] pb-1.5">
-                        <span className="font-semibold text-[var(--shell-text)] truncate">
+                        <span id={`${colMenuId}-title`} className="min-w-0 break-words font-semibold text-[var(--shell-text)]">
                           {col.headerLabel ||
                             (typeof col.header === "string" ? col.header : col.key)}
                         </span>
                         <button
                           type="button"
-                          onClick={() => setOpenColMenu(null)}
-                          className="p-0.5 rounded hover:bg-[var(--shell-hover)] text-[var(--shell-text-muted)]"
+                          onClick={dismissColumnMenu}
+                          aria-label={isAr ? "إغلاق" : "Close"}
+                          className="ms-2 shrink-0 rounded p-1.5 hover:bg-[var(--shell-hover)] text-[var(--shell-text-muted)]"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -418,7 +494,7 @@ export function DataGrid<T>({
                             onClick={() => {
                               setSortCol(col.key);
                               setSortDir("asc");
-                              setOpenColMenu(null);
+                              dismissColumnMenu();
                             }}
                             className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-[11px] font-medium ${
                               isSorted && sortDir === "asc"
@@ -426,14 +502,14 @@ export function DataGrid<T>({
                                 : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
                             }`}
                           >
-                            <ArrowUp className="h-3 w-3" /> Asc
+                            <ArrowUp className="h-3 w-3 shrink-0" /> {isAr ? "تصاعدي" : "Ascending"}
                           </button>
                           <button
                             type="button"
                             onClick={() => {
                               setSortCol(col.key);
                               setSortDir("desc");
-                              setOpenColMenu(null);
+                              dismissColumnMenu();
                             }}
                             className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-[11px] font-medium ${
                               isSorted && sortDir === "desc"
@@ -441,7 +517,7 @@ export function DataGrid<T>({
                                 : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
                             }`}
                           >
-                            <ArrowDown className="h-3 w-3" /> Desc
+                            <ArrowDown className="h-3 w-3 shrink-0" /> {isAr ? "تنازلي" : "Descending"}
                           </button>
                         </div>
                       )}
@@ -458,12 +534,12 @@ export function DataGrid<T>({
                         placeholder={
                           isAr ? "تصفية القيم..." : "Filter column..."
                         }
-                        autoFocus
+                        aria-label={isAr ? "تصفية القيم" : "Filter column"}
                         className="app-shell-bare-input w-full rounded-lg border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-2.5 py-1.5 text-xs text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
                       />
 
                       {col.filterOptions && (
-                        <div className="flex gap-1 pt-0.5">
+                        <div className="flex flex-wrap gap-1 pt-0.5">
                           {col.filterOptions.map((opt) => (
                             <button
                               key={opt.value}
@@ -474,7 +550,8 @@ export function DataGrid<T>({
                                   [col.key]: opt.value,
                                 }));
                               }}
-                              className={`flex-1 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${
+                              aria-pressed={optVal === opt.value}
+                              className={`flex-1 px-2 py-1 rounded-lg text-xs font-semibold border transition-colors ${
                                 optVal === opt.value
                                   ? "border-indigo-500 bg-indigo-600 text-white"
                                   : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
@@ -505,7 +582,8 @@ export function DataGrid<T>({
                           {isAr ? "مسح" : "Clear"}
                         </button>
                       )}
-                    </div>
+                    </div>,
+                    document.body,
                   )}
                 </div>
               );
@@ -513,7 +591,7 @@ export function DataGrid<T>({
           </div>
 
           {/* DataGrid Body Rows */}
-          <div role="rowgroup" className="divide-y divide-[var(--shell-border-subtle)]">
+          <div role="rowgroup" className="divide-y divide-[var(--data-grid-border)]">
             {loading ? (
               <div className="px-4 py-12 text-center text-sm text-[var(--shell-text-muted)]">
                 {loadingMessage || (isAr ? "جاري التحميل..." : "Loading records...")}
@@ -535,7 +613,7 @@ export function DataGrid<T>({
                     role="row"
                     style={{ gridTemplateColumns }}
                     onClick={() => onRowClick?.(row)}
-                    className={`grid items-center transition-colors ${
+                    className={`grid items-stretch transition-colors ${
                       onRowClick ? "cursor-pointer" : ""
                     } ${
                       extraClass ||
@@ -546,7 +624,7 @@ export function DataGrid<T>({
                       <div
                         key={col.key}
                         role="gridcell"
-                        className={`flex items-center min-w-0 ${cellPadding} ${getAlignClasses(
+                        className={`flex items-center min-w-0 border-e border-[var(--data-grid-border)] last:border-e-0 ${cellPadding} ${getAlignClasses(
                           col.align
                         )} ${col.noPrint ? "no-print" : ""}`}
                       >

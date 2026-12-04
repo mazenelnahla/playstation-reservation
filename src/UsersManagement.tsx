@@ -238,7 +238,6 @@ export default function UsersManagement() {
             headerLabel: isAr ? "الصلاحية" : "Role",
             minWidth: 130,
             flex: 0.9,
-            align: "center",
             accessor: (u) => (Boolean(u.isAdmin) ? "Admin" : "Staff"),
             filterOptions: [
               { value: "all", label: isAr ? "الكل" : "All" },

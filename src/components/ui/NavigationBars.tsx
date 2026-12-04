@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Archive,
   Bell,
   BellOff,
   ChevronLeft,
@@ -10,15 +9,15 @@ import {
   Globe,
   LogOut,
   Menu,
-  Moon,
   PanelLeft,
   PanelRight,
-  Sun,
+  Search,
   TrendingUp,
   User,
   Wrench,
 } from "./Icons";
 import { useLanguage } from "../../context/LanguageContext";
+import { getAvatarColorClass } from "../../lib/avatarColors";
 
 export interface ActiveAlertItem {
   id: number;
@@ -28,13 +27,14 @@ export interface ActiveAlertItem {
 }
 
 interface HeaderNavbarProps {
+  sidebarOpen: boolean;
+  onOpenCommand: () => void;
   onToggleSidebar: () => void;
   onToggleRightPanel: () => void;
   rightPanelOpen: boolean;
   theme: "dark" | "light";
   themePreference: "system" | "light" | "dark";
   onSelectTheme: (pref: "system" | "light" | "dark") => void;
-  toggleTheme: () => void;
   username: string;
   isAdmin: boolean;
   avatarColor: string;
@@ -44,31 +44,15 @@ interface HeaderNavbarProps {
   onLogout: () => void;
 }
 
-const getAvatarColorClass = (color: string) => {
-  switch (color) {
-    case "blue":
-      return "bg-blue-600";
-    case "purple":
-      return "bg-purple-600";
-    case "amber":
-      return "bg-amber-600";
-    case "rose":
-      return "bg-rose-600";
-    case "cyan":
-      return "bg-cyan-600";
-    default:
-      return "bg-indigo-600";
-  }
-};
-
 export function HeaderNavbar({
+  sidebarOpen,
+  onOpenCommand,
   onToggleSidebar,
   onToggleRightPanel,
   rightPanelOpen,
   theme,
   themePreference,
   onSelectTheme,
-  toggleTheme,
   username,
   isAdmin,
   avatarColor,
@@ -119,20 +103,18 @@ export function HeaderNavbar({
   }, [profileMenuOpen, notificationsOpen]);
 
   const getCurrentBreadcrumb = (): string => {
-    switch (location.pathname) {
+    switch (location.pathname.toLowerCase().replace(/\/$/, "") || "/") {
       case "/":
         return t("jobs");
-      case "/Search":
-        return t("archiveTable");
-      case "/Profits":
-        return t("profits");
-      case "/Maintenance":
+      case "/reports":
+        return isAr ? "المالية والأرشيف" : "Finance & History";
+      case "/maintenance":
         return t("maintenanceNav");
-      case "/Users":
+      case "/users":
         return isAr ? "إدارة المستخدمين" : "Users Management";
-      case "/Admin":
+      case "/admin":
         return t("adminMode");
-      case "/Profile":
+      case "/profile":
         return t("profile");
       default:
         return "";
@@ -143,223 +125,243 @@ export function HeaderNavbar({
   const BreadcrumbSeparator = isRtl ? ChevronLeft : ChevronRight;
 
   return (
-    <header className="app-shell-header flex items-center justify-between gap-3 px-3 sm:px-4 py-2 shrink-0 select-none">
-      {/* Left: Sidebar Toggle + Brand + Breadcrumb */}
-      <div className="flex items-center gap-2 min-w-0">
-        <button
-          type="button"
-          onClick={onToggleSidebar}
-          className="app-shell-btn p-2 rounded-xl"
-          aria-label="Toggle navigation"
-          title="Toggle sidebar ([)"
-        >
-          <Menu className="h-5 w-5 lg:hidden" />
-          <PanelLeft className="h-4 w-4 hidden lg:block" />
-        </button>
-
-        <NavLink to="/" className="flex items-center gap-2 min-w-0">
-          <Gamepad2 className="h-5 w-5 text-[var(--shell-text)] shrink-0" />
-          <span className="text-sm font-semibold tracking-tight truncate">
-            {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
-          </span>
-        </NavLink>
-
-        {breadcrumb && (
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-[var(--shell-text-muted)] min-w-0">
-            <BreadcrumbSeparator className="h-3.5 w-3.5 shrink-0 opacity-60" />
-            <span className="font-medium text-[var(--shell-text-secondary)] truncate">
-              {breadcrumb}
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Right: Notifications, Language, Theme, Context Panel, Profile Menu */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {/* Notifications Bell */}
-        <div className="relative" ref={notificationsRef}>
+    <header className="app-shell-header w-full shrink-0 select-none pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 items-center justify-between gap-2 px-2.5 sm:px-3 lg:h-[var(--shell-topbar-h)]">
+        {/* Left: Sidebar Toggle + Brand + Breadcrumb */}
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           <button
             type="button"
-            onClick={() => setNotificationsOpen((prev) => !prev)}
-            data-active={notificationsOpen ? "true" : "false"}
-            className="app-shell-btn relative p-2 rounded-xl"
-            title={isAr ? "التنبيهات" : "Notifications"}
+            onClick={onToggleSidebar}
+            className="app-shell-btn grid h-10 w-10 shrink-0 place-items-center rounded-lg lg:h-8 lg:w-8"
+            aria-label={isAr ? "تبديل القائمة" : "Toggle navigation"}
+            aria-expanded={sidebarOpen}
+            title={isAr ? "تبديل القائمة" : "Toggle navigation ([)"}
           >
-            {alertsEnabled ? (
-              <Bell className="h-4 w-4" />
-            ) : (
-              <BellOff className="h-4 w-4 text-[var(--shell-text-muted)]" />
-            )}
-            {activeAlerts.length > 0 && (
-              <span className="absolute top-1 end-1 h-2 w-2 rounded-full bg-amber-400" />
-            )}
+            <Menu className="h-5 w-5 lg:hidden" />
+            <PanelLeft className="h-4 w-4 hidden lg:block" />
           </button>
 
-          {notificationsOpen && (
-            <div className="app-shell-popover absolute end-0 mt-2 w-72 rounded-2xl p-3 z-50 space-y-2.5">
-              <div className="flex items-center justify-between border-b app-shell-divider pb-2">
-                <span className="text-xs font-semibold">
-                  {isAr ? "تنبيهات الجلسات" : "Session Alerts"}
-                </span>
-                <button
-                  type="button"
-                  onClick={onToggleAlerts}
-                  className="text-[11px] font-medium text-slate-400 hover:underline"
-                >
-                  {alertsEnabled
-                    ? isAr
-                      ? "كتم الصوت"
-                      : "Mute sound"
-                    : isAr
-                      ? "تفعيل الصوت"
-                      : "Enable sound"}
-                </button>
-              </div>
-              {activeAlerts.length === 0 ? (
-                <div className="py-4 text-center text-xs text-[var(--shell-text-muted)]">
-                  {isAr ? "لا توجد تنبيهات نشطة" : "No active session alerts"}
-                </div>
-              ) : (
-                <div className="space-y-1.5 max-h-56 overflow-y-auto shell-scroll">
-                  {activeAlerts.map((a) => (
-                    <div
-                      key={`${a.id}-${a.type}`}
-                      className={`rounded-xl px-2.5 py-2 text-xs border ${
-                        a.type === "overdue"
-                          ? "bg-red-500/10 border-red-500/30 text-red-300"
-                          : "bg-amber-500/10 border-amber-500/30 text-amber-300"
-                      }`}
-                    >
-                      <div className="font-semibold">
-                        {a.stationName} — {a.type === "overdue" ? "Time Up" : "5 Min Left"}
-                      </div>
-                      <div className="opacity-80">{a.customerName}</div>
-                    </div>
-                  ))}
-                </div>
-              )}
+          <NavLink to="/" className="flex items-center gap-2 min-w-0">
+            <Gamepad2 className="h-5 w-5 shrink-0 text-[var(--shell-text)]" />
+            <span className="text-sm font-semibold tracking-tight truncate">
+              {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
+            </span>
+          </NavLink>
+
+          {breadcrumb && (
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--shell-text-muted)] min-w-0">
+              <BreadcrumbSeparator className="h-3.5 w-3.5 shrink-0 opacity-60 light:opacity-100" />
+              <span className="font-medium text-[var(--shell-text-secondary)] truncate">
+                {breadcrumb}
+              </span>
             </div>
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleRightPanel}
-          data-active={rightPanelOpen ? "true" : "false"}
-          className="app-shell-btn hidden xl:flex p-2 rounded-xl"
-          title="Toggle live status panel (])"
-        >
-          <PanelRight className="h-4 w-4" />
-        </button>
-
-        {/* User Avatar Dropdown */}
-        <div className="relative" ref={profileMenuRef}>
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setProfileMenuOpen((prev) => !prev)}
-            className="app-shell-btn flex items-center gap-2 rounded-xl p-1 pe-2"
+            onClick={onOpenCommand}
+            className="app-shell-btn flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg sm:h-8 sm:w-8 xl:w-auto xl:px-2.5"
+            aria-label={isAr ? "انتقال سريع" : "Quick jump"}
+            aria-keyshortcuts="Control+K Meta+K"
           >
-            <div
-              className={`h-7 w-7 rounded-full ${getAvatarColorClass(
-                avatarColor
-              )} flex items-center justify-center text-xs font-bold text-white shrink-0 user-avatar-letter`}
-            >
-              {(username || "U").charAt(0).toUpperCase()}
-            </div>
-            <span className="hidden sm:inline text-xs font-medium truncate max-w-[100px]">
-              {username}
-            </span>
+            <Search className="h-[18px] w-[18px]" />
+            <span className="hidden text-xs font-medium xl:inline">{isAr ? "انتقال سريع" : "Quick jump"}</span>
           </button>
+          {/* Notifications Bell */}
+          <div className="relative" ref={notificationsRef}>
+            <button
+              type="button"
+              onClick={() => setNotificationsOpen((prev) => !prev)}
+              data-active={notificationsOpen ? "true" : "false"}
+              className="app-shell-btn relative grid h-9 w-9 place-items-center rounded-lg sm:h-8 sm:w-8"
+              aria-label={isAr ? "التنبيهات" : "Notifications"}
+              aria-expanded={notificationsOpen}
+              title={isAr ? "التنبيهات" : "Notifications"}
+            >
+              {alertsEnabled ? (
+                <Bell className="h-4 w-4" />
+              ) : (
+                <BellOff className="h-4 w-4 text-[var(--shell-text-muted)]" />
+              )}
+              {activeAlerts.length > 0 && (
+                <span className="absolute top-1 end-1 h-2 w-2 rounded-full bg-amber-400" />
+              )}
+            </button>
 
-          {profileMenuOpen && (
-            <div className="app-shell-popover absolute end-0 mt-2 w-52 rounded-2xl p-2 z-50 space-y-1">
-              <div className="px-2.5 py-2 border-b app-shell-divider">
-                <div className="text-xs font-semibold truncate">{username}</div>
-                <div className="text-[11px] text-[var(--shell-text-muted)]">
-                  {isAdmin
-                    ? isAr
-                      ? "مدير النظام"
-                      : "Administrator"
-                    : isAr
-                      ? "موظف"
-                      : "Staff"}
+            {notificationsOpen && (
+              <div className="app-shell-popover app-shell-alert-popover mt-2 w-72 rounded-2xl p-3 z-50 space-y-2.5">
+                <div className="flex items-center justify-between border-b app-shell-divider pb-2">
+                  <span className="text-xs font-semibold">
+                    {isAr ? "تنبيهات الجلسات" : "Session Alerts"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onToggleAlerts}
+                    className="text-[11px] font-medium text-slate-400 hover:underline"
+                  >
+                    {alertsEnabled
+                      ? isAr
+                        ? "كتم الصوت"
+                        : "Mute sound"
+                      : isAr
+                        ? "تفعيل الصوت"
+                        : "Enable sound"}
+                  </button>
                 </div>
-              </div>
-
-              <Link
-                to="/Profile"
-                onClick={() => setProfileMenuOpen(false)}
-                className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
-              >
-                <User className="h-3.5 w-3.5" />
-                <span>{t("profile")}</span>
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => {
-                  toggleLanguage();
-                  setProfileMenuOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
-              >
-                <span className="flex items-center gap-2.5">
-                  <Globe className="h-3.5 w-3.5" />
-                  <span>{isAr ? "اللغة" : "Language"}</span>
-                </span>
-                <span className="text-[11px] font-semibold text-[var(--shell-text-muted)]">
-                  {isAr ? "EN" : "AR"}
-                </span>
-              </button>
-
-              <div className="px-2.5 py-2 space-y-1.5">
-                <div className="text-[11px] font-medium text-[var(--shell-text-muted)]">
-                  {isAr ? "المظهر" : "Theme"}
-                </div>
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/20 light:bg-slate-200/70 p-1">
-                  {(
-                    [
-                      { id: "system", label: isAr ? "النظام" : "System" },
-                      { id: "light", label: isAr ? "فاتح" : "Light" },
-                      { id: "dark", label: isAr ? "داكن" : "Dark" },
-                    ] as const
-                  ).map((opt) => {
-                    const active = themePreference === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => {
-                          onSelectTheme(opt.id);
-                        }}
-                        className={`px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
-                          active
-                            ? "bg-indigo-600 text-white"
-                            : "text-[var(--shell-text-muted)] hover:bg-[var(--shell-hover)]"
+                {activeAlerts.length === 0 ? (
+                  <div className="py-4 text-center text-xs text-[var(--shell-text-muted)]">
+                    {isAr ? "لا توجد تنبيهات نشطة" : "No active session alerts"}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5 max-h-56 overflow-y-auto shell-scroll">
+                    {activeAlerts.map((a) => (
+                      <div
+                        key={`${a.id}-${a.type}`}
+                        className={`rounded-xl px-2.5 py-2 text-xs border ${
+                          a.type === "overdue"
+                            ? "bg-red-500/10 border-red-500/30 text-red-300"
+                            : "bg-amber-500/10 border-amber-500/30 text-amber-300"
                         }`}
                       >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                        <div className="font-semibold">
+                          {a.stationName} — {a.type === "overdue" ? "Time Up" : "5 Min Left"}
+                        </div>
+                        <div className="opacity-80">{a.customerName}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
+            )}
+          </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileMenuOpen(false);
-                  onLogout();
-                }}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium hover:bg-red-500/10 transition-colors ${
-                  theme === "light" ? "text-red-600" : "text-red-400"
-                }`}
+          <button
+            type="button"
+            onClick={onToggleRightPanel}
+            data-active={rightPanelOpen ? "true" : "false"}
+            className="app-shell-btn hidden h-8 w-8 items-center justify-center rounded-lg xl:flex"
+            aria-expanded={rightPanelOpen}
+            aria-label={isAr ? "لوحة الحالة المباشرة" : "Live status panel"}
+            title={isAr ? "لوحة الحالة المباشرة" : "Live status panel (])"}
+          >
+            <PanelRight className="h-4 w-4" />
+          </button>
+
+          <div className="app-shell-navbar-divider mx-0.5 hidden h-4 w-px bg-[var(--shell-border)] sm:block" aria-hidden="true" />
+
+          {/* User Avatar Dropdown */}
+          <div className="relative" ref={profileMenuRef}>
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              className="app-shell-btn flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg sm:h-8 sm:w-auto sm:px-2"
+              aria-label={isAr ? "قائمة الحساب" : "Account menu"}
+              aria-expanded={profileMenuOpen}
+            >
+              <div
+                className={`h-7 w-7 rounded-full sm:h-6 sm:w-6 ${getAvatarColorClass(
+                  avatarColor
+                )} flex items-center justify-center text-xs font-bold text-white shrink-0 user-avatar-letter`}
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
-              </button>
-            </div>
-          )}
+                {(username || "U").charAt(0).toUpperCase()}
+              </div>
+              <span className="hidden max-w-[100px] truncate text-xs font-medium sm:inline">
+                {username}
+              </span>
+            </button>
+
+            {profileMenuOpen && (
+              <div className="app-shell-popover absolute end-0 mt-2 w-52 rounded-2xl p-2 z-50 space-y-1">
+                <div className="px-2.5 py-2 border-b app-shell-divider">
+                  <div className="text-xs font-semibold truncate">{username}</div>
+                  <div className="text-[11px] text-[var(--shell-text-muted)]">
+                    {isAdmin
+                      ? isAr
+                        ? "مدير النظام"
+                        : "Administrator"
+                      : isAr
+                        ? "موظف"
+                        : "Staff"}
+                  </div>
+                </div>
+
+                <Link
+                  to="/Profile"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
+                >
+                  <User className="h-3.5 w-3.5" />
+                  <span>{t("profile")}</span>
+                </Link>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    toggleLanguage();
+                    setProfileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>{isAr ? "اللغة" : "Language"}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--shell-text-muted)]">
+                    {isAr ? "EN" : "AR"}
+                  </span>
+                </button>
+
+                <div className="px-2.5 py-2 space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--shell-text-muted)]">
+                    {isAr ? "المظهر" : "Theme"}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/20 light:bg-slate-200/70 p-1">
+                    {(
+                      [
+                        { id: "system", label: isAr ? "النظام" : "System" },
+                        { id: "light", label: isAr ? "فاتح" : "Light" },
+                        { id: "dark", label: isAr ? "داكن" : "Dark" },
+                      ] as const
+                    ).map((opt) => {
+                      const active = themePreference === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectTheme(opt.id);
+                          }}
+                          className={`px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                            active
+                              ? "bg-indigo-600 text-white"
+                              : "text-[var(--shell-text-muted)] hover:bg-[var(--shell-hover)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    onLogout();
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium hover:bg-red-500/10 transition-colors ${
+                    theme === "light" ? "text-red-600" : "text-red-400"
+                  }`}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </header>
@@ -373,25 +375,20 @@ export function MobileBottomNavbar() {
     { to: "/", label: isAr ? "الأجهزة" : "Stations", Icon: Gamepad2, end: true },
     { to: "/Reports", label: isAr ? "المالية" : "Reports", Icon: TrendingUp },
     { to: "/Maintenance", label: isAr ? "الصيانة" : "Repair", Icon: Wrench },
+    { to: "/Profile", label: isAr ? "حسابي" : "Profile", Icon: User },
   ];
 
   return (
-    <nav className="app-shell-mobile-nav lg:hidden fixed bottom-0 inset-x-0 z-40 border-t app-shell-divider app-shell-chrome px-2 py-1.5 flex items-center justify-around">
+    <nav aria-label={isAr ? "التنقل السريع" : "Quick navigation"} className="app-shell-nav app-shell-mobile-nav grid shrink-0 grid-cols-4 items-stretch gap-0.5 px-1.5 pt-1.5 select-none lg:hidden">
       {links.map(({ to, label, Icon, end }) => (
         <NavLink
           key={to}
           to={to}
           end={end}
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-xl text-[11px] font-medium transition-colors ${
-              isActive
-                ? "text-[var(--shell-active-accent)]"
-                : "text-[var(--shell-text-muted)]"
-            }`
-          }
+          className="app-shell-mobile-link flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11.5px] leading-tight font-medium transition-colors"
         >
-          <Icon className="h-4 w-4" />
-          <span className="whitespace-nowrap">{label}</span>
+          <Icon className="h-5 w-5 shrink-0" />
+          <span className="max-w-full truncate">{label}</span>
         </NavLink>
       ))}
     </nav>

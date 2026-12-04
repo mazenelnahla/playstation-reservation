@@ -1,12 +1,12 @@
 import React, { useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Archive,
   Gamepad2,
   LogOut,
   Shield,
-  TrendingUp,
+  User,
   Users,
   Wrench,
   X,
@@ -24,42 +24,19 @@ interface NavItemConfig {
 interface AppSidebarProps {
   open: boolean;
   onCloseMobile: () => void;
-  onToggleCollapse: () => void;
-  username: string;
   isAdmin: boolean;
-  avatarColor: string;
   activeSessionsCount?: number;
   onLogout: () => void;
 }
 
-const getAvatarColorClass = (color: string) => {
-  switch (color) {
-    case "blue":
-      return "bg-blue-600";
-    case "purple":
-      return "bg-purple-600";
-    case "amber":
-      return "bg-amber-600";
-    case "rose":
-      return "bg-rose-600";
-    case "cyan":
-      return "bg-cyan-600";
-    default:
-      return "bg-indigo-600";
-  }
-};
-
 export function AppSidebar({
   open,
   onCloseMobile,
-  username,
   isAdmin,
-  avatarColor,
   activeSessionsCount = 0,
   onLogout,
 }: AppSidebarProps) {
   const { language, isRtl, t } = useLanguage();
-  const location = useLocation();
   const isAr = language === "ar";
 
   useEffect(() => {
@@ -99,101 +76,76 @@ export function AppSidebar({
       ]
     : [];
 
-  const renderSection = (
-    title: string,
-    items: NavItemConfig[],
-    collapsed: boolean,
-    showDividerWhenCollapsed = false,
-    isMobileDrawer = false
-  ) => {
-    if (items.length === 0) return null;
+  const renderLink = ({ to, label, Icon, badge, end }: NavItemConfig, collapsed: boolean, mobile: boolean) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={end}
+      onClick={mobile ? onCloseMobile : undefined}
+      aria-label={collapsed ? label : undefined}
+      title={collapsed ? label : undefined}
+      className={`app-shell-nav-item relative flex min-h-11 items-center gap-3 rounded-xl text-sm transition-colors ${
+        collapsed ? "w-10 justify-center" : "w-full px-3"
+      }`}
+    >
+      <Icon className="h-[18px] w-[18px] shrink-0" />
+      {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+      {badge !== undefined && (
+        <span className={`app-shell-nav-badge ${collapsed ? "absolute top-0 end-0" : ""}`}>
+          {badge > 99 ? "99+" : badge}
+        </span>
+      )}
+    </NavLink>
+  );
+
+  const renderNavigation = (collapsed: boolean, mobile = false) => {
+    const sections = [
+      { title: isAr ? "مساحة العمل" : "Workspace", items: [...workspaceItems, ...operationsItems] },
+      { title: isAr ? "الإدارة" : "Administration", items: adminItems },
+    ];
+    const signOut = isAr ? "تسجيل الخروج" : "Sign Out";
+
     return (
-      <div className={collapsed ? "mb-1.5 last:mb-0" : "mb-4 last:mb-0"}>
-        {collapsed ? (
-          showDividerWhenCollapsed && (
-            <div className="mx-2 my-2 border-t app-shell-divider" aria-hidden="true" />
-          )
-        ) : (
-          <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)] truncate">
-            {title}
-          </div>
-        )}
-
-        <div className={collapsed ? "space-y-1 flex flex-col items-center" : "space-y-0.5"}>
-          {items.map(({ to, label, Icon, badge, end }) => {
-            const active = end
-              ? location.pathname === to
-              : location.pathname.toLowerCase() === to.toLowerCase();
-
-            return (
-              <NavLink
-                key={to}
-                to={to}
-                end={end}
-                onClick={onCloseMobile}
-                title={collapsed ? label : undefined}
-                data-active={active ? "true" : "false"}
-                className={
-                  collapsed
-                    ? "app-shell-nav-item relative w-10 h-10 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
-                    : isMobileDrawer
-                      ? "app-shell-nav-item w-full text-start flex items-center justify-between gap-2.5 h-11 px-3 rounded-xl text-[15px] transition-colors cursor-pointer"
-                      : "app-shell-nav-item w-full text-start flex items-center justify-between gap-2.5 h-9 px-3 rounded-lg text-sm transition-colors cursor-pointer"
-                }
-              >
-                {collapsed ? (
-                  <>
-                    <Icon className="w-[18px] h-[18px] shrink-0 opacity-90" />
-                    {badge !== undefined && (
-                      <span
-                        className={`absolute -top-0.5 -end-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold tabular-nums ${
-                          active
-                            ? "bg-white/15 text-white light:bg-slate-900 light:text-white"
-                            : "bg-amber-500 text-slate-950"
-                        }`}
-                      >
-                        {badge > 99 ? "99+" : badge}
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <span className="flex items-center gap-3 min-w-0">
-                      <Icon className="w-4 h-4 shrink-0 opacity-85" />
-                      <span className="truncate">{label}</span>
-                    </span>
-                    {badge !== undefined && (
-                      <span className="rounded-full bg-white/10 text-[var(--shell-text)] light:bg-slate-200 light:text-slate-900 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
-                        {badge}
-                      </span>
-                    )}
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
+      <nav className="app-shell-nav flex min-h-0 flex-1 flex-col gap-3" aria-label={isAr ? "التنقل الرئيسي" : "Main navigation"}>
+        <div className="flex-1 overflow-y-auto shell-scroll space-y-3">
+          {sections.filter(({ items }) => items.length > 0).map(({ title, items }) => (
+            <div key={title} className={`flex flex-col gap-1 ${collapsed ? "items-center" : ""}`}>
+              {!collapsed && (
+                <div className="px-3 pb-1 text-xs font-semibold text-[var(--shell-text-muted)]">{title}</div>
+              )}
+              {items.map((item) => renderLink(item, collapsed, mobile))}
+            </div>
+          ))}
         </div>
-      </div>
+
+        <div className={`app-shell-sidebar-divider flex shrink-0 flex-col gap-1 border-t app-shell-divider pt-3 ${collapsed ? "items-center" : ""}`}>
+          {renderLink({ to: "/Profile", label: t("profile"), Icon: User }, collapsed, mobile)}
+          <button
+            type="button"
+            onClick={onLogout}
+            aria-label={collapsed ? signOut : undefined}
+            title={collapsed ? signOut : undefined}
+            className={`app-shell-nav-item app-shell-sign-out flex min-h-11 items-center gap-3 rounded-xl text-sm ${
+              collapsed ? "w-10 justify-center" : "w-full px-3"
+            }`}
+          >
+            <LogOut className="h-[18px] w-[18px] shrink-0" />
+            {!collapsed && <span>{signOut}</span>}
+          </button>
+        </div>
+      </nav>
     );
   };
-
-  const renderSections = (collapsed: boolean, isMobileDrawer = false) => (
-    <div className="flex-1 overflow-y-auto shell-scroll">
-      {renderSection(isAr ? "مساحة العمل" : "Workspace", workspaceItems, collapsed, false, isMobileDrawer)}
-      {renderSection(isAr ? "العمليات" : "Operations", operationsItems, collapsed, true, isMobileDrawer)}
-      {renderSection(isAr ? "الإدارة" : "Administration", adminItems, collapsed, true, isMobileDrawer)}
-    </div>
-  );
 
   return (
     <>
       {/* Desktop Sidebar */}
       <aside
         className={`app-shell-panel hidden lg:flex flex-col shrink-0 py-3 px-2 transition-all duration-200 select-none ${
-          open ? "w-[252px]" : "w-[56px]"
+          open ? "w-[var(--shell-sidebar-w)]" : "w-[var(--shell-sidebar-collapsed-w)]"
         }`}
       >
-        {renderSections(!open, false)}
+        {renderNavigation(!open)}
       </aside>
 
       {/* Mobile Drawer */}
@@ -203,7 +155,7 @@ export function AppSidebar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-50 lg:hidden bg-black/60 light:bg-white/80 backdrop-blur-sm"
             onClick={onCloseMobile}
           >
             <motion.aside
@@ -212,7 +164,7 @@ export function AppSidebar({
               exit={{ x: isRtl ? 280 : -280 }}
               transition={{ type: "spring", damping: 26, stiffness: 280 }}
               onClick={(e) => e.stopPropagation()}
-              className="app-shell-drawer app-shell-panel h-full w-[264px] border-e p-4 flex flex-col"
+              className="app-shell-drawer app-shell-panel h-full w-72 max-w-[calc(100%_-_3rem)] p-4 flex flex-col"
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
@@ -224,39 +176,14 @@ export function AppSidebar({
                 <button
                   type="button"
                   onClick={onCloseMobile}
+                  aria-label={isAr ? "إغلاق القائمة" : "Close navigation"}
                   className="app-shell-btn p-1.5 rounded-lg"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              {renderSections(false, true)}
-
-              <div className="mt-auto pt-3 border-t app-shell-divider space-y-2">
-                <div className="flex items-center gap-2.5 px-2 py-1.5">
-                  <div
-                    className={`h-7 w-7 rounded-full ${getAvatarColorClass(
-                      avatarColor
-                    )} flex items-center justify-center text-xs font-bold text-white shrink-0 user-avatar-letter`}
-                  >
-                    {(username || "U").charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold">{username}</div>
-                    <div className="truncate text-[11px] text-[var(--shell-text-muted)]">
-                      {isAdmin ? (isAr ? "مدير النظام" : "Administrator") : isAr ? "موظف" : "Staff"}
-                    </div>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="app-shell-btn w-full flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm text-red-400 hover:text-red-300"
-                >
-                  <LogOut className="h-4 w-4 shrink-0" />
-                  <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
-                </button>
-              </div>
+              {renderNavigation(false, true)}
             </motion.aside>
           </motion.div>
         )}

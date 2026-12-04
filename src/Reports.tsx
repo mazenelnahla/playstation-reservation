@@ -716,7 +716,6 @@ export function PrintTable({
         headerLabel: "#",
         width: "56px",
         minWidth: 56,
-        align: "center",
         sortable: false,
         filterable: false,
         hideable: false,
@@ -781,7 +780,6 @@ export function PrintTable({
         headerLabel: t("colCost"),
         minWidth: 110,
         flex: 0.9,
-        align: "end",
         accessor: (r) => parsePrice(r.MaintinancePrice),
         filterFn: (r, filterText) =>
           String(r.MaintinancePrice || "")

@@ -1,5 +1,6 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import Button from "./Button";
 import { Gamepad2, KeyRound, Wrench, X } from "./Icons";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAppShell } from "../../context/AppShellContext";
@@ -66,8 +67,8 @@ export function RightContextPanel({
             {rightPanelOverride ? (
               rightPanelOverride.content
             ) : (
-              <>
-                <div className="rounded-xl border app-shell-divider p-3.5 space-y-3 bg-[var(--shell-elevated)]/40">
+              <div className="divide-y divide-[var(--shell-border)] rounded-xl border border-[var(--shell-border)] bg-[var(--shell-elevated)]">
+                <div className="space-y-3 p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-[var(--shell-text-secondary)] flex items-center gap-2">
                       <Gamepad2 className="h-4 w-4 text-indigo-400 light:text-indigo-600" />
@@ -97,7 +98,7 @@ export function RightContextPanel({
                   </div>
                 </div>
 
-                <div className="rounded-xl border app-shell-divider p-3.5 flex items-center justify-between bg-[var(--shell-elevated)]/40">
+                <div className="flex items-center justify-between gap-2 p-3.5">
                   <span className="text-xs text-[var(--shell-text-secondary)] flex items-center gap-2">
                     <Wrench className="h-4 w-4 text-amber-400" />
                     {isAr ? "تحت الصيانة" : "Under Maintenance"}
@@ -108,17 +109,17 @@ export function RightContextPanel({
                 </div>
 
                 {summary.license && (
-                  <div className="rounded-xl border app-shell-divider p-3.5 space-y-2 bg-[var(--shell-elevated)]/40">
+                  <div className="space-y-2 p-3.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-[var(--shell-text-secondary)] flex items-center gap-2">
-                        <KeyRound className="h-4 w-4 text-blue-400" />
+                        <KeyRound className="h-4 w-4 text-amber-400 light:text-amber-700" />
                         {isAr ? "الاشتراك" : "Subscription"}
                       </span>
-                      <span className="text-xs font-semibold text-slate-400">
+                      <span className="text-xs font-semibold text-[var(--shell-text-secondary)]">
                         {summary.license.planName || "Active"}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between pt-1">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       <div className="text-[11px] text-[var(--shell-text-muted)]">
                         {summary.license.daysRemaining !== null &&
                         summary.license.daysRemaining !== undefined
@@ -129,17 +130,20 @@ export function RightContextPanel({
                             ? "ترخيص مدى الحياة"
                             : "Lifetime license"}
                       </div>
-                      <button
+                      <Button
                         type="button"
+                        size="mini"
+                        variant="outline"
+                        className="border-amber-500/30 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 light:text-amber-800"
                         onClick={openLicenseDialog}
-                        className="text-[11px] font-semibold text-slate-400 hover:text-slate-300 transition-colors"
+                        aria-haspopup="dialog"
                       >
                         {isAr ? "تغيير الخطة" : "Switch Plan"}
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 )}
-              </>
+              </div>
             )}
           </div>
         </motion.aside>
