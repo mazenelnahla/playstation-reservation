@@ -204,8 +204,7 @@ export default function Maintenance() {
 
         <Button
           onClick={openNewModal}
-          size="sm"
-          className="h-10 px-5 flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs sm:text-sm transition-all shrink-0 border border-amber-400/30"
+          className="h-10 px-4 inline-flex items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-semibold text-sm transition-colors shrink-0 border border-amber-400/30"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>{t("logMaint")}</span>

@@ -238,58 +238,78 @@ export default function AdminPage() {
 
   return (
     <div className="w-full space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {isAr ? "لوحة تحكم الإدارة" : "Admin Settings Console"}
-        </h1>
-        <p className="text-sm text-[var(--shell-text-muted)] mt-1">
-          {isAr
-            ? "إدارة الأجهزة، التسعير، قائمة الكافيه، وإعدادات النظام"
-            : "Configure stations, hourly rates, café menu, and system preferences"}
-        </p>
-      </div>
+      {/* Header + Segmented Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[var(--shell-border)] pb-5">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--shell-text)]">
+            {isAr ? "لوحة تحكم الإدارة" : "Admin Settings Console"}
+          </h1>
+          <p className="text-sm text-[var(--shell-text-muted)] mt-1">
+            {isAr
+              ? "إدارة الأجهزة، التسعير، قائمة الكافيه، وإعدادات النظام"
+              : "Configure stations, hourly rates, café menu, and system preferences"}
+          </p>
+        </div>
 
-      {/* 3-Tab Navigation */}
-      <div className="flex flex-wrap gap-2 border-b app-shell-divider pb-3">
-        {tabs.map(({ id, label, Icon }) => {
-          const active = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-                active
-                  ? "bg-indigo-600 text-white"
-                  : "bg-[var(--shell-elevated)]/60 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{label}</span>
-            </button>
-          );
-        })}
+        {/* 3-Tab Segmented Navigation */}
+        <div className="inline-flex flex-wrap gap-1 rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-1 self-start sm:self-auto">
+          {tabs.map(({ id, label, Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`inline-flex items-center gap-2 h-9 px-3.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors ${
+                  active
+                    ? "bg-indigo-600 text-white"
+                    : "text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)]"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Tab 1: Stations & Pricing */}
       {activeTab === "stations" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border app-shell-divider bg-[var(--shell-elevated)]/40 p-5 space-y-4">
-            <h2 className="text-base font-semibold">
-              {isAr ? "الأجهزة والغرف" : "Physical Stations"}
-            </h2>
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+          {/* Physical Stations Card */}
+          <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 light:text-indigo-600">
+                  <Gamepad2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--shell-text)]">
+                    {isAr ? "الأجهزة والغرف" : "Physical Stations"}
+                  </h2>
+                  <p className="text-xs text-[var(--shell-text-muted)]">
+                    {isAr ? "إضافة أو حذف أجهزة الصالة" : "Add or remove lounge consoles"}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
+                {stations.length}
+              </span>
+            </div>
+
             <form onSubmit={handleAddStation} className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={newStationName}
                 onChange={(e) => setNewStationName(e.target.value)}
                 placeholder={isAr ? "اسم الجهاز (مثال: PS5 #3)" : "Station name (e.g. PS5 #3)"}
-                className="flex-1 rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                className="flex-1 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               />
               <select
                 value={newStationType}
                 onChange={(e) => setNewStationType(e.target.value)}
-                className="sm:w-40 rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                className="sm:w-36 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               >
                 {Object.keys(rates).map((type) => (
                   <option key={type} value={type}>
@@ -299,65 +319,90 @@ export default function AdminPage() {
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+                className="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors shrink-0"
               >
                 <Plus className="h-4 w-4" />
                 <span>{isAr ? "إضافة" : "Add"}</span>
               </button>
             </form>
 
-            <div className="divide-y divide-white/5">
-              {stations.map((st) => (
-                <div key={st.id} className="py-2.5 flex items-center justify-between text-sm">
-                  <div>
-                    <span className="font-medium">{st.name}</span>
-                    <span className="ms-2 text-xs text-[var(--shell-text-muted)]">
-                      ({st.stationType})
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete({ type: "station", id: st.id, name: st.name })}
-                    className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15"
+            {stations.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-[var(--shell-border)] py-8 text-center text-xs text-[var(--shell-text-muted)]">
+                {isAr ? "لا توجد أجهزة مضافة بعد" : "No stations added yet"}
+              </div>
+            ) : (
+              <div className="divide-y divide-[var(--shell-border-subtle)] max-h-[380px] overflow-y-auto shell-scroll pe-1">
+                {stations.map((st) => (
+                  <div
+                    key={st.id}
+                    className="py-2.5 px-2 -mx-2 rounded-xl hover:bg-[var(--shell-hover)] flex items-center justify-between gap-3 text-sm transition-colors"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="font-semibold text-[var(--shell-text)] truncate">
+                        {st.name}
+                      </span>
+                      <span className="shrink-0 rounded-md bg-[var(--shell-workspace)] border border-[var(--shell-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--shell-text-secondary)]">
+                        {st.stationType}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete({ type: "station", id: st.id, name: st.name })}
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15 transition-colors shrink-0"
+                      title={isAr ? "حذف" : "Delete"}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="rounded-2xl border app-shell-divider bg-[var(--shell-elevated)]/40 p-5 space-y-4">
-            <h2 className="text-base font-semibold">
-              {isAr ? "الفئات وأسعار الساعة" : "Categories & Hourly Rates"}
-            </h2>
+          {/* Categories & Hourly Rates Card */}
+          <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-[var(--shell-text)]">
+                  {isAr ? "الفئات وأسعار الساعة" : "Categories & Hourly Rates"}
+                </h2>
+                <p className="text-xs text-[var(--shell-text-muted)]">
+                  {isAr ? "تحديد أسعار الساعة وقواعد الوقت الإضافي" : "Manage hourly pricing tiers and overtime rules"}
+                </p>
+              </div>
+              <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
+                {Object.keys(rates).length}
+              </span>
+            </div>
+
             <form onSubmit={handleAddCategory} className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={newCategoryName}
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 placeholder={isAr ? "اسم الفئة (مثال: VR Room)" : "New category (e.g. VR Room)"}
-                className="flex-1 rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                className="flex-1 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               />
               <input
                 type="number"
                 value={newCategoryRate}
                 onChange={(e) => setNewCategoryRate(e.target.value)}
                 placeholder={isAr ? "السعر/ساعة" : "EGP/hr"}
-                className="sm:w-28 rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                className="sm:w-28 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+                className="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors shrink-0"
               >
                 <Plus className="h-4 w-4" />
                 <span>{isAr ? "إضافة فئة" : "Add"}</span>
               </button>
             </form>
-            <div className="space-y-3">
+
+            <div className="divide-y divide-[var(--shell-border-subtle)]">
               {Object.entries(rates).map(([type, price]) => (
-                <div key={type} className="flex items-center justify-between gap-2">
-                  <span className="text-sm truncate">{type}</span>
+                <div key={type} className="py-2.5 flex items-center justify-between gap-3">
+                  <span className="text-sm font-medium text-[var(--shell-text)] truncate">{type}</span>
                   <div className="flex items-center gap-2 shrink-0">
                     <input
                       type="number"
@@ -365,13 +410,13 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setRates((prev) => ({ ...prev, [type]: Number(e.target.value) }))
                       }
-                      className="w-24 rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-1.5 text-sm text-end"
+                      className="w-24 h-9 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-end font-semibold tabular-nums text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
                     />
-                    <span className="text-xs text-[var(--shell-text-muted)]">EGP/hr</span>
+                    <span className="text-xs text-[var(--shell-text-muted)] w-12">EGP/hr</span>
                     <button
                       type="button"
                       onClick={() => setConfirmDelete({ type: "category", name: type })}
-                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15"
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15 transition-colors"
                       title={isAr ? "حذف الفئة بالكامل" : "Remove entire category"}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -381,15 +426,15 @@ export default function AdminPage() {
               ))}
             </div>
 
-            <div className="pt-3 border-t app-shell-divider space-y-3">
-              <div className="text-sm font-medium">
+            <div className="pt-4 border-t border-[var(--shell-border)] space-y-3">
+              <div className="text-sm font-semibold text-[var(--shell-text)]">
                 {isAr ? "حساب الوقت الإضافي" : "Overtime Charging Rule"}
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className={`grid gap-2 ${overtimeMode !== "standard" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
                 <select
                   value={overtimeMode}
                   onChange={(e) => setOvertimeMode(e.target.value as any)}
-                  className="rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                  className="h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
                 >
                   <option value="standard">Standard (Hourly / 60)</option>
                   <option value="fixed">Fixed EGP / min</option>
@@ -401,14 +446,14 @@ export default function AdminPage() {
                     step="0.1"
                     value={overtimeValue}
                     onChange={(e) => setOvertimeValue(Number(e.target.value))}
-                    className="rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+                    className="h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
                   />
                 )}
               </div>
               <button
                 type="button"
                 onClick={handleSaveRates}
-                className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2 text-sm font-semibold text-white"
+                className="w-full h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors"
               >
                 {isAr ? "حفظ الأسعار" : "Save Pricing Settings"}
               </button>
@@ -419,22 +464,38 @@ export default function AdminPage() {
 
       {/* Tab 2: Café Menu */}
       {activeTab === "menu" && (
-        <div className="rounded-2xl border app-shell-divider bg-[var(--shell-elevated)]/40 p-5 space-y-4">
-          <h2 className="text-base font-semibold">
-            {isAr ? "إدارة قائمة المشروبات والمأكولات" : "Café & Snacks Menu"}
-          </h2>
-          <form onSubmit={handleAddMenu} className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 light:text-indigo-600">
+                <Coffee className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-[var(--shell-text)]">
+                  {isAr ? "إدارة قائمة المشروبات والمأكولات" : "Café & Snacks Menu"}
+                </h2>
+                <p className="text-xs text-[var(--shell-text-muted)]">
+                  {isAr ? "إضافة أو حذف الأصناف المتاحة للطلبات" : "Manage items available for in-session snack orders"}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
+              {menuItems.length}
+            </span>
+          </div>
+
+          <form onSubmit={handleAddMenu} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <input
               type="text"
               value={menuName}
               onChange={(e) => setMenuName(e.target.value)}
               placeholder={isAr ? "اسم الصنف" : "Item name"}
-              className="rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+              className="sm:col-span-5 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
             />
             <select
               value={menuCategory}
               onChange={(e) => setMenuCategory(e.target.value)}
-              className="rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+              className="sm:col-span-3 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
             >
               <option value="Beverage">Beverage</option>
               <option value="Snack">Snack</option>
@@ -445,46 +506,69 @@ export default function AdminPage() {
               value={menuPrice}
               onChange={(e) => setMenuPrice(e.target.value)}
               placeholder={isAr ? "السعر (جنيه)" : "Price (EGP)"}
-              className="rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-sm"
+              className="sm:col-span-2 h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-sm text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
+              className="sm:col-span-2 h-10 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors shrink-0"
             >
               <Plus className="h-4 w-4" />
               <span>{isAr ? "إضافة صنف" : "Add Item"}</span>
             </button>
           </form>
 
-          <div className="divide-y divide-white/5">
-            {menuItems.map((item) => (
-              <div key={item.id} className="py-2.5 flex items-center justify-between text-sm">
-                <div>
-                  <span className="font-medium">{item.name}</span>
-                  <span className="ms-2 text-xs text-[var(--shell-text-muted)]">
-                    {item.category} • {item.price} EGP
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setConfirmDelete({ type: "menu", id: item.id, name: item.name })}
-                  className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15"
+          {menuItems.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--shell-border)] py-10 text-center text-xs text-[var(--shell-text-muted)]">
+              {isAr ? "لا توجد أصناف في القائمة بعد" : "No menu items added yet"}
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--shell-border-subtle)] max-h-[420px] overflow-y-auto shell-scroll pe-1">
+              {menuItems.map((item) => (
+                <div
+                  key={item.id}
+                  className="py-2.5 px-2 -mx-2 rounded-xl hover:bg-[var(--shell-hover)] flex items-center justify-between gap-3 text-sm transition-colors"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
-          </div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-semibold text-[var(--shell-text)] truncate">
+                      {item.name}
+                    </span>
+                    <span className="shrink-0 rounded-md bg-[var(--shell-workspace)] border border-[var(--shell-border)] px-2 py-0.5 text-[11px] font-medium text-[var(--shell-text-secondary)]">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-bold text-indigo-400 light:text-indigo-600 tabular-nums">
+                      {item.price} EGP
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete({ type: "menu", id: item.id, name: item.name })}
+                      className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15 transition-colors"
+                      title={isAr ? "حذف" : "Delete"}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Tab 3: System & License */}
       {activeTab === "system" && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-2xl border app-shell-divider bg-[var(--shell-elevated)]/40 p-5 space-y-4">
-            <h2 className="text-base font-semibold">
-              {isAr ? "حجم خط الواجهة" : "Display Font Scale"}
-            </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          {/* Display Font Scale Card */}
+          <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--shell-text)]">
+                {isAr ? "حجم خط الواجهة" : "Display Font Scale"}
+              </h2>
+              <p className="text-xs text-[var(--shell-text-muted)] mt-0.5">
+                {isAr ? "تعديل حجم النصوص في جميع الصفحات" : "Adjust global typography scale across the interface"}
+              </p>
+            </div>
             <div className="flex items-center gap-4">
               <input
                 type="range"
@@ -495,18 +579,20 @@ export default function AdminPage() {
                 onChange={(e) => setFontScale(applyFontScale(Number(e.target.value)))}
                 className="flex-1 accent-indigo-500"
               />
-              <span className="text-sm font-mono w-12 text-end">{fontScale}%</span>
+              <span className="text-sm font-mono font-semibold w-14 text-end text-[var(--shell-text)] tabular-nums">
+                {fontScale}%
+              </span>
             </div>
-            <div className="flex gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {[95, DEFAULT_FONT_SCALE, 110, 120].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setFontScale(applyFontScale(preset))}
-                  className={`px-3 py-1 rounded-lg text-xs border ${
+                  className={`h-9 rounded-xl text-xs font-semibold border transition-colors ${
                     fontScale === preset
-                      ? "border-indigo-500 bg-indigo-500/15 text-indigo-400 light:text-indigo-700"
-                      : "border-white/10"
+                      ? "border-indigo-500 bg-indigo-600 text-white"
+                      : "border-[var(--shell-border)] bg-[var(--shell-workspace)] text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
                   }`}
                 >
                   {preset}%
@@ -515,18 +601,37 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border app-shell-divider bg-[var(--shell-elevated)]/40 p-5 space-y-4">
-            <h2 className="text-base font-semibold flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-slate-400" />
-              <span>{isAr ? "ترخيص الاشتراك" : "Subscription License"}</span>
-            </h2>
+          {/* Subscription License Card */}
+          <div className="rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 light:text-indigo-600">
+                <KeyRound className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-[var(--shell-text)]">
+                  {isAr ? "ترخيص الاشتراك" : "Subscription License"}
+                </h2>
+                <p className="text-xs text-[var(--shell-text-muted)]">
+                  {isAr ? "عرض أو تجديد مفتاح الترخيص" : "View active plan details or apply a new license key"}
+                </p>
+              </div>
+            </div>
+
             {license && (
-              <div className="text-xs space-y-1 text-[var(--shell-text-secondary)]">
-                <div>Plan: <strong className="text-white">{license.planName}</strong></div>
-                <div>Machine ID: <span className="font-mono">{license.machineId}</span></div>
-                <div>
-                  Status:{" "}
-                  <span className="text-slate-400 font-semibold">
+              <div className="rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] p-3.5 text-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--shell-text-muted)]">Plan</span>
+                  <strong className="text-[var(--shell-text)]">{license.planName}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--shell-text-muted)]">Machine ID</span>
+                  <span className="font-mono text-[var(--shell-text-secondary)] truncate max-w-[200px]">
+                    {license.machineId}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--shell-text-muted)]">Status</span>
+                  <span className="font-semibold text-indigo-400 light:text-indigo-600">
                     {license.daysRemaining !== null && license.daysRemaining !== undefined
                       ? `${license.daysRemaining} days remaining`
                       : "Lifetime"}
@@ -534,65 +639,79 @@ export default function AdminPage() {
                 </div>
               </div>
             )}
-            <form onSubmit={handleRenewLicense} className="space-y-2">
+
+            <form onSubmit={handleRenewLicense} className="space-y-2.5">
               <input
                 type="text"
                 value={renewKey}
                 onChange={(e) => setRenewKey(e.target.value)}
                 placeholder="PS1...."
-                className="w-full rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3 py-2 text-xs font-mono"
+                className="w-full h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-xs font-mono text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               />
               <button
                 type="submit"
-                className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2 text-sm font-semibold text-white"
+                className="w-full h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors"
               >
                 {isAr ? "تحديث الترخيص" : "Update / Renew License"}
               </button>
-              {renewMsg && <div className="text-xs text-slate-400">{renewMsg}</div>}
+              {renewMsg && (
+                <div className="text-xs text-indigo-400 light:text-indigo-600 font-medium">
+                  {renewMsg}
+                </div>
+              )}
             </form>
           </div>
 
-          <div className="lg:col-span-2 rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 space-y-3">
-            <h2 className="text-base font-semibold text-red-400 light:text-red-700 flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4" />
-              <span>{isAr ? "منطقة الخطر" : "Danger Zone"}</span>
-            </h2>
-            <p className="text-xs text-[var(--shell-text-secondary)]">
-              {isAr
-                ? "إعادة تعيين قاعدة البيانات ستحذف جميع الجلسات والسجلات."
-                : "Resetting the database wipes all operational sessions, orders, and logs."}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-2 max-w-md">
+          {/* Danger Zone Card */}
+          <div className="lg:col-span-2 rounded-2xl border border-red-500/30 light:border-red-300 bg-red-950/20 light:bg-red-50 p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 className="text-base font-semibold text-red-400 light:text-red-700 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" />
+                <span>{isAr ? "منطقة الخطر" : "Danger Zone"}</span>
+              </h2>
+              <p className="text-xs text-[var(--shell-text-secondary)] mt-1">
+                {isAr
+                  ? "إعادة تعيين قاعدة البيانات ستحذف جميع الجلسات والسجلات."
+                  : "Resetting the database wipes all operational sessions, orders, and logs."}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2.5 max-w-lg">
               <input
                 type="password"
                 value={techPassword}
                 onChange={(e) => setTechPassword(e.target.value)}
                 placeholder={isAr ? "كلمة مرور الإدارة" : "Tech Password"}
-                className="flex-1 rounded-xl border border-red-500/30 light:border-red-300 bg-[var(--shell-workspace)] light:bg-white light:text-slate-900 px-3 py-2 text-sm"
+                className="flex-1 h-10 rounded-xl border border-red-500/30 light:border-red-300 bg-[var(--shell-workspace)] light:bg-white light:text-slate-900 px-3 text-sm"
               />
               <button
                 type="button"
                 onClick={handleResetDatabase}
-                className="rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+                className="h-10 px-5 rounded-xl bg-red-600 hover:bg-red-700 text-sm font-semibold text-white transition-colors shrink-0"
               >
                 {isAr ? "إعادة تعيين" : "Reset Database"}
               </button>
             </div>
-            {resetMsg && <div className="text-xs text-amber-400 light:text-amber-700">{resetMsg}</div>}
+            {resetMsg && <div className="text-xs text-amber-400 light:text-amber-700 font-medium">{resetMsg}</div>}
           </div>
         </div>
       )}
 
       {confirmDelete &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-6 space-y-4">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+            onClick={() => setConfirmDelete(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="app-shell-popover w-full max-w-sm rounded-2xl p-6 space-y-4"
+            >
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/15 text-red-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/15 text-red-400 shrink-0">
                   <Trash2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold">
+                  <h3 className="text-base font-semibold text-[var(--shell-text)]">
                     {isAr ? "تأكيد الحذف" : "Confirm Delete"}
                   </h3>
                   <p className="text-xs text-[var(--shell-text-muted)]">
@@ -606,7 +725,7 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(null)}
-                  className="rounded-xl border border-white/10 px-4 py-2 text-sm font-medium hover:bg-white/5"
+                  className="h-9 px-4 rounded-xl border border-[var(--shell-border)] text-sm font-medium hover:bg-[var(--shell-hover)] transition-colors"
                 >
                   {isAr ? "إلغاء" : "Cancel"}
                 </button>
@@ -623,7 +742,7 @@ export default function AdminPage() {
                       await handleDeleteMenu(target.id);
                     }
                   }}
-                  className="rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+                  className="h-9 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-sm font-semibold text-white transition-colors"
                 >
                   {isAr ? "حذف" : "Delete"}
                 </button>

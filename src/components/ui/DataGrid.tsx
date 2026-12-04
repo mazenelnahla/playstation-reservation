@@ -3,12 +3,8 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-  Columns,
   Filter,
   Search,
-  SlidersHorizontal,
   X,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
@@ -93,15 +89,7 @@ export function DataGrid<T>({
   const { language } = useLanguage();
   const isAr = language === "ar";
 
-  const [internalPage, setInternalPage] = useState(0);
-  const page = controlledPage !== undefined ? controlledPage : internalPage;
-  const setPage = (next: number) => {
-    if (onPageChange) onPageChange(next);
-    else setInternalPage(next);
-  };
-
-  const [pageSize, setPageSize] = useState(defaultPageSize);
-  const [density, setDensity] = useState<DataGridDensity>(defaultDensity);
+  const density = defaultDensity;
   const [quickSearch, setQuickSearch] = useState("");
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
@@ -118,7 +106,6 @@ export function DataGrid<T>({
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
   const [openColMenu, setOpenColMenu] = useState<string | null>(null);
   const [colsPopoverOpen, setColsPopoverOpen] = useState(false);
-  const [densityPopoverOpen, setDensityPopoverOpen] = useState(false);
 
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -127,7 +114,6 @@ export function DataGrid<T>({
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
         setOpenColMenu(null);
         setColsPopoverOpen(false);
-        setDensityPopoverOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutside);
@@ -214,16 +200,6 @@ export function DataGrid<T>({
     onFilteredDataChange?.(processedRows);
   }, [processedRows, onFilteredDataChange]);
 
-  const totalPages = Math.max(1, Math.ceil(processedRows.length / pageSize));
-  const safePage = Math.min(page, totalPages - 1);
-
-  useEffect(() => {
-    if (page !== safePage) {
-      setPage(safePage);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [processedRows.length, pageSize]);
-
   const activeFilterCount = useMemo(() => {
     let count = quickSearch.trim() ? 1 : 0;
     for (const col of columns) {
@@ -245,7 +221,6 @@ export function DataGrid<T>({
     }
     setColOptionFilters(resetOpts);
     setSortCol(null);
-    setPage(0);
   };
 
   const cellPadding =
@@ -261,173 +236,64 @@ export function DataGrid<T>({
     return "justify-start text-start";
   };
 
-  const PrevIcon = isAr ? ChevronRight : ChevronLeft;
-  const NextIcon = isAr ? ChevronLeft : ChevronRight;
-
   return (
     <div ref={rootRef} className="space-y-3">
-      {/* DataGrid Toolbar */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] px-3.5 py-2.5">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
-          {searchable && (
-            <div className="relative flex-1 min-w-[180px] max-w-xs">
-              <Search className="h-3.5 w-3.5 text-[var(--shell-text-muted)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
-              <input
-                type="text"
-                value={quickSearch}
-                onChange={(e) => {
-                  setQuickSearch(e.target.value);
-                  setPage(0);
-                }}
-                placeholder={
-                  searchPlaceholder ||
-                  (isAr ? "بحث سريع في الشبكة..." : "Quick filter grid...")
-                }
-                className="app-shell-bare-input w-full h-8 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] ps-8 pe-7 text-xs text-[var(--shell-text)] placeholder:text-[var(--shell-text-muted)] focus:outline-none focus:border-indigo-500"
-              />
-              {quickSearch && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuickSearch("");
-                    setPage(0);
+      {/* DataGrid Toolbar (only shown when searchable, toolbarActions, or active filters/sort) */}
+      {(searchable || toolbarActions || activeFilterCount > 0 || sortCol) && (
+        <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+            {searchable && (
+              <div className="relative flex-1 min-w-[180px] max-w-xs">
+                <Search className="h-3.5 w-3.5 text-[var(--shell-text-muted)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
+                <input
+                  type="text"
+                  value={quickSearch}
+                  onChange={(e) => {
+                    setQuickSearch(e.target.value);
                   }}
-                  className="absolute top-1/2 -translate-y-1/2 end-2 p-0.5 rounded-md text-[var(--shell-text-muted)] hover:text-[var(--shell-text)]"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          )}
-
-          <span className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-500/12 border border-indigo-500/25 px-2.5 py-1 text-[11px] font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
-            <span>{processedRows.length}</span>
-            <span>{isAr ? "سجل" : processedRows.length === 1 ? "row" : "rows"}</span>
-          </span>
-
-          {(activeFilterCount > 0 || sortCol) && (
-            <button
-              type="button"
-              onClick={clearAllFilters}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/15 transition-colors"
-            >
-              <X className="h-3 w-3" />
-              <span>{isAr ? "مسح الفلاتر" : "Reset Grid"}</span>
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          {toolbarActions}
-
-          {/* Density Selector */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setDensityPopoverOpen((v) => !v);
-                setColsPopoverOpen(false);
-                setOpenColMenu(null);
-              }}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] text-xs font-medium text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)] transition-colors"
-              title={isAr ? "كثافة الصفوف" : "Row density"}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isAr ? "الكثافة" : "Density"}</span>
-            </button>
-
-            {densityPopoverOpen && (
-              <div className="app-shell-popover absolute end-0 mt-1.5 w-40 rounded-xl p-1.5 z-50 space-y-0.5">
-                {(
-                  [
-                    { id: "compact", label: isAr ? "مضغوط" : "Compact" },
-                    { id: "standard", label: isAr ? "قياسي" : "Standard" },
-                    { id: "comfortable", label: isAr ? "مريح" : "Comfortable" },
-                  ] as const
-                ).map((opt) => (
+                  placeholder={
+                    searchPlaceholder ||
+                    (isAr ? "بحث سريع في الشبكة..." : "Quick filter grid...")
+                  }
+                  className="app-shell-bare-input w-full h-9 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] ps-9 pe-7 text-xs text-[var(--shell-text)] placeholder:text-[var(--shell-text-muted)] focus:outline-none focus:border-indigo-500"
+                />
+                {quickSearch && (
                   <button
-                    key={opt.id}
                     type="button"
                     onClick={() => {
-                      setDensity(opt.id);
-                      setDensityPopoverOpen(false);
+                      setQuickSearch("");
                     }}
-                    className={`w-full text-start px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                      density === opt.id
-                        ? "bg-indigo-600 text-white"
-                        : "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
-                    }`}
+                    className="absolute top-1/2 -translate-y-1/2 end-2 p-0.5 rounded-md text-[var(--shell-text-muted)] hover:text-[var(--shell-text)]"
                   >
-                    {opt.label}
+                    <X className="h-3 w-3" />
                   </button>
-                ))}
+                )}
               </div>
+            )}
+
+            {(activeFilterCount > 0 || sortCol) && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/15 transition-colors"
+              >
+                <X className="h-3 w-3" />
+                <span>{isAr ? "مسح الفلاتر" : "Reset Grid"}</span>
+              </button>
             )}
           </div>
 
-          {/* Columns Visibility Toggle */}
-          {columns.some((c) => c.hideable !== false) && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setColsPopoverOpen((v) => !v);
-                  setDensityPopoverOpen(false);
-                  setOpenColMenu(null);
-                }}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] text-xs font-medium text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)] transition-colors"
-                title={isAr ? "الأعمدة" : "Columns"}
-              >
-                <Columns className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{isAr ? "الأعمدة" : "Columns"}</span>
-              </button>
-
-              {colsPopoverOpen && (
-                <div className="app-shell-popover absolute end-0 mt-1.5 w-48 rounded-xl p-2 z-50 space-y-1">
-                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--shell-text-muted)] border-b border-[var(--shell-border)]">
-                    {isAr ? "إظهار الأعمدة" : "Toggle Columns"}
-                  </div>
-                  {columns
-                    .filter((c) => c.hideable !== false)
-                    .map((col) => {
-                      const isVisible = !hiddenCols[col.key];
-                      const visibleCount = columns.filter((x) => !hiddenCols[x.key]).length;
-                      return (
-                        <label
-                          key={col.key}
-                          className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-xs cursor-pointer hover:bg-[var(--shell-hover)]"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isVisible}
-                            disabled={isVisible && visibleCount <= 2}
-                            onChange={() =>
-                              setHiddenCols((prev) => ({
-                                ...prev,
-                                [col.key]: !prev[col.key],
-                              }))
-                            }
-                            className="w-3.5 h-3.5 rounded accent-indigo-600"
-                          />
-                          <span className="truncate text-[var(--shell-text)]">
-                            {col.headerLabel ||
-                              (typeof col.header === "string" ? col.header : col.key)}
-                          </span>
-                        </label>
-                      );
-                    })}
-                </div>
-              )}
-            </div>
+          {toolbarActions && (
+            <div className="flex items-center gap-1.5">{toolbarActions}</div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Main DataGrid Viewport */}
+      {/* Main DataGrid Viewport — scrollable within full page height */}
       <div
         id={printId}
-        className={`rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] print:border-0 print:overflow-visible ${
-          openColMenu ? "overflow-visible" : "overflow-x-auto shell-scroll"
+        className={`rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] max-h-[calc(100dvh-260px)] print:max-h-none print:border-0 print:overflow-visible ${
+          openColMenu ? "overflow-visible" : "overflow-y-auto overflow-x-auto shell-scroll"
         }`}
         style={{
           WebkitPrintColorAdjust: "exact",
@@ -441,11 +307,11 @@ export function DataGrid<T>({
           style={{ minWidth: `${minGridWidth}px` }}
           className="w-full print:!min-w-0"
         >
-          {/* Column Header Row */}
+          {/* Sticky Column Header Row */}
           <div
             role="row"
             style={{ gridTemplateColumns }}
-            className="grid items-center border-b border-[var(--shell-border)] bg-[var(--shell-workspace)]/85 backdrop-blur-sm rounded-t-2xl select-none"
+            className="sticky top-0 z-20 grid items-center border-b border-[var(--shell-border)] bg-[var(--shell-workspace)]/95 backdrop-blur-md select-none"
           >
             {visibleColumns.map((col) => {
               const isSorted = sortCol === col.key;
@@ -514,7 +380,6 @@ export function DataGrid<T>({
                         e.stopPropagation();
                         setOpenColMenu(isMenuOpen ? null : col.key);
                         setColsPopoverOpen(false);
-                        setDensityPopoverOpen(false);
                       }}
                       className={`no-print p-1 rounded-md transition-all shrink-0 ${
                         isFiltered || isMenuOpen
@@ -589,7 +454,6 @@ export function DataGrid<T>({
                             ...prev,
                             [col.key]: e.target.value,
                           }));
-                          setPage(0);
                         }}
                         placeholder={
                           isAr ? "تصفية القيم..." : "Filter column..."
@@ -609,7 +473,6 @@ export function DataGrid<T>({
                                   ...prev,
                                   [col.key]: opt.value,
                                 }));
-                                setPage(0);
                               }}
                               className={`flex-1 py-1 rounded-lg text-[10px] font-semibold border transition-colors ${
                                 optVal === opt.value
@@ -664,8 +527,6 @@ export function DataGrid<T>({
               </div>
             ) : (
               processedRows.map((row, idx) => {
-                const isVisibleOnPage =
-                  idx >= safePage * pageSize && idx < (safePage + 1) * pageSize;
                 const extraClass = rowClassName ? rowClassName(row, idx) : "";
 
                 return (
@@ -679,7 +540,7 @@ export function DataGrid<T>({
                     } ${
                       extraClass ||
                       "hover:bg-[var(--shell-hover)] text-[var(--shell-text)]"
-                    } ${isVisibleOnPage ? "" : "hidden print:grid"}`}
+                    }`}
                   >
                     {visibleColumns.map((col) => (
                       <div
@@ -701,66 +562,6 @@ export function DataGrid<T>({
           </div>
         </div>
       </div>
-
-      {/* DataGrid Footer & Pagination */}
-      {!loading && processedRows.length > 0 && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] px-4 py-2.5 text-xs text-[var(--shell-text-secondary)]">
-          <div className="flex items-center gap-2">
-            <span>{isAr ? "الصفوف لكل صفحة:" : "Rows per page:"}</span>
-            <select
-              value={pageSize}
-              onChange={(e) => {
-                setPageSize(Number(e.target.value));
-                setPage(0);
-              }}
-              className="app-shell-bare-input w-auto h-7 rounded-lg border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-2 text-xs font-semibold text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
-            >
-              {pageSizeOptions.map((sz) => (
-                <option key={sz} value={sz}>
-                  {sz}
-                </option>
-              ))}
-            </select>
-            <span className="ms-2 tabular-nums text-[var(--shell-text-muted)]">
-              {isAr
-                ? `${safePage * pageSize + 1}–${Math.min(
-                    (safePage + 1) * pageSize,
-                    processedRows.length
-                  )} من ${processedRows.length}`
-                : `${safePage * pageSize + 1}–${Math.min(
-                    (safePage + 1) * pageSize,
-                    processedRows.length
-                  )} of ${processedRows.length}`}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              disabled={safePage === 0}
-              onClick={() => setPage(Math.max(0, safePage - 1))}
-              className="inline-flex items-center gap-1 h-8 px-3 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] text-xs font-semibold text-[var(--shell-text)] hover:bg-[var(--shell-hover)] disabled:opacity-40 disabled:pointer-events-none transition-colors"
-            >
-              <PrevIcon className="h-3.5 w-3.5" />
-              <span>{isAr ? "السابق" : "Previous"}</span>
-            </button>
-
-            <span className="px-2.5 font-semibold tabular-nums text-[var(--shell-text)]">
-              {safePage + 1} / {totalPages}
-            </span>
-
-            <button
-              type="button"
-              disabled={safePage + 1 >= totalPages}
-              onClick={() => setPage(Math.min(totalPages - 1, safePage + 1))}
-              className="inline-flex items-center gap-1 h-8 px-3 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] text-xs font-semibold text-[var(--shell-text)] hover:bg-[var(--shell-hover)] disabled:opacity-40 disabled:pointer-events-none transition-colors"
-            >
-              <span>{isAr ? "التالي" : "Next"}</span>
-              <NextIcon className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

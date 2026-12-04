@@ -181,7 +181,7 @@ export default function UsersManagement() {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+          className="h-10 px-4 inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white transition-colors shrink-0"
         >
           <UserPlus className="h-4 w-4" />
           <span>{isAr ? "إضافة موظف" : "Add Staff Member"}</span>
