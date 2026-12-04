@@ -139,7 +139,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
             className={`p-2.5 rounded-xl border shrink-0 ${
               isExpired
                 ? "bg-amber-50 border-amber-200 text-amber-600"
-                : "bg-emerald-50 border-emerald-200 text-emerald-600"
+                : "bg-slate-50 border-slate-200 text-slate-600"
             }`}
           >
             {isExpired ? (
@@ -173,7 +173,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
                   onClick={() => setSelectedPlan(plan)}
                   className={`py-2 rounded-xl border text-xs font-semibold transition-all ${
                     selectedPlan === plan
-                      ? "border-emerald-500 bg-emerald-50 text-emerald-700"
+                      ? "border-slate-500 bg-slate-50 text-slate-700"
                       : "border-stone-200 bg-stone-50 text-stone-600 hover:bg-stone-100 hover:text-stone-900 hover:border-stone-300"
                   }`}
                 >
@@ -183,13 +183,13 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-1">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 space-y-1">
             <div className="flex items-center justify-between text-xs text-stone-600">
-              <span className="font-medium text-emerald-800">Request Code (Send to Seller)</span>
+              <span className="font-medium text-slate-800">Request Code (Send to Seller)</span>
               <button
                 type="button"
                 onClick={handleCopyRequestCode}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 px-2.5 py-1 text-emerald-800 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 px-2.5 py-1 text-slate-800 transition-colors"
               >
                 {copiedRequest ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copiedRequest ? "Copied" : "Copy"}</span>
@@ -209,7 +209,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
               value={licenseKey}
               onChange={(e) => setLicenseKey(e.target.value)}
               placeholder="PS1.eyJrIjoi..."
-              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+              className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 transition-all"
             />
           </div>
 
@@ -222,7 +222,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-white transition-all"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-4 py-2.5 text-sm font-semibold text-white transition-all"
           >
             <Sparkles className="h-4 w-4" />
             <span>{submitting ? "Activating..." : "Activate License"}</span>

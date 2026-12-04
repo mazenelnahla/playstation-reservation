@@ -45,7 +45,7 @@ const getAvatarColorClass = (color: string) => {
     case "cyan":
       return "bg-cyan-600";
     default:
-      return "bg-emerald-600";
+      return "bg-indigo-600";
   }
 };
 
@@ -148,7 +148,7 @@ export function AppSidebar({
                       <span
                         className={`absolute -top-0.5 -end-0.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold tabular-nums ${
                           active
-                            ? "bg-emerald-600 text-white"
+                            ? "bg-white/15 text-white light:bg-slate-900 light:text-white"
                             : "bg-amber-500 text-slate-950"
                         }`}
                       >
@@ -163,7 +163,7 @@ export function AppSidebar({
                       <span className="truncate">{label}</span>
                     </span>
                     {badge !== undefined && (
-                      <span className="rounded-full bg-emerald-500/20 text-emerald-400 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
+                      <span className="rounded-full bg-white/10 text-[var(--shell-text)] light:bg-slate-200 light:text-slate-900 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
                         {badge}
                       </span>
                     )}
@@ -216,7 +216,7 @@ export function AppSidebar({
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Gamepad2 className="h-5 w-5 text-emerald-400" />
+                  <Gamepad2 className="h-5 w-5 text-[var(--shell-text)]" />
                   <span className="font-semibold text-sm">
                     {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
                   </span>

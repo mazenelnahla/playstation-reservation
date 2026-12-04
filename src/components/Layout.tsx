@@ -69,11 +69,19 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     applyThemePreference()
   );
+  const [themePreference, setThemePreferenceState] = useState<"system" | "light" | "dark">(() =>
+    getThemePreference()
+  );
+
+  const handleSelectTheme = (pref: "system" | "light" | "dark") => {
+    setThemePreferenceState(pref);
+    setTheme(setThemePreference(pref));
+  };
 
   const toggleTheme = () => {
     const next: "dark" | "light" =
       resolveTheme(getThemePreference()) === "dark" ? "light" : "dark";
-    setTheme(setThemePreference(next));
+    handleSelectTheme(next);
   };
 
   const toggleAlerts = () => {
@@ -232,6 +240,8 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         onToggleRightPanel={toggleRightPanel}
         rightPanelOpen={rightPanelOpen}
         theme={theme}
+        themePreference={themePreference}
+        onSelectTheme={handleSelectTheme}
         toggleTheme={toggleTheme}
         username={username}
         isAdmin={isAdmin}

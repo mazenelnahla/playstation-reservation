@@ -94,7 +94,7 @@ export default function HomePage() {
           type="button"
           onClick={() => setDataEntryOpen(true)}
           aria-haspopup="dialog"
-          className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
         >
           <span>+</span>
           <span>{t("addJob")}</span>

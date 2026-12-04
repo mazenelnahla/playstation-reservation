@@ -70,16 +70,16 @@ export function RightContextPanel({
                 <div className="rounded-xl border app-shell-divider p-3.5 space-y-3 bg-[var(--shell-elevated)]/40">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-[var(--shell-text-secondary)] flex items-center gap-2">
-                      <Gamepad2 className="h-4 w-4 text-emerald-400" />
+                      <Gamepad2 className="h-4 w-4 text-indigo-400 light:text-indigo-600" />
                       {isAr ? "الأجهزة النشطة" : "Active Stations"}
                     </span>
-                    <span className="text-sm font-semibold text-emerald-400">
+                    <span className="text-sm font-semibold text-indigo-400 light:text-indigo-600">
                       {summary.activeSessions} / {summary.totalStations}
                     </span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-white/10 light:bg-slate-200 overflow-hidden">
                     <div
-                      className="h-full bg-emerald-500 transition-all duration-300"
+                      className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all duration-300"
                       style={{
                         width: `${
                           summary.totalStations > 0
@@ -114,7 +114,7 @@ export function RightContextPanel({
                         <KeyRound className="h-4 w-4 text-blue-400" />
                         {isAr ? "الاشتراك" : "Subscription"}
                       </span>
-                      <span className="text-xs font-semibold text-emerald-400">
+                      <span className="text-xs font-semibold text-slate-400">
                         {summary.license.planName || "Active"}
                       </span>
                     </div>
@@ -132,7 +132,7 @@ export function RightContextPanel({
                       <button
                         type="button"
                         onClick={openLicenseDialog}
-                        className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                        className="text-[11px] font-semibold text-slate-400 hover:text-slate-300 transition-colors"
                       >
                         {isAr ? "تغيير الخطة" : "Switch Plan"}
                       </button>

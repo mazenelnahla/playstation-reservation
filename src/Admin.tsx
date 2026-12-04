@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLanguage } from "./context/LanguageContext";
 import {
   applyFontScale,
@@ -83,6 +84,11 @@ export default function AdminPage() {
 
   // System & License
   const [fontScale, setFontScale] = useState<number>(() => getStoredFontScale());
+  const [confirmDelete, setConfirmDelete] = useState<{
+    type: "station" | "category" | "menu";
+    id?: number;
+    name: string;
+  } | null>(null);
   const [license, setLicense] = useState<LicenseStatus | null>(null);
   const [renewKey, setRenewKey] = useState("");
   const [renewPlan, setRenewPlan] = useState<"Weekly" | "Monthly" | "Yearly">("Monthly");
@@ -254,7 +260,7 @@ export default function AdminPage() {
               onClick={() => setActiveTab(id)}
               className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                 active
-                  ? "bg-emerald-600 text-white"
+                  ? "bg-indigo-600 text-white"
                   : "bg-[var(--shell-elevated)]/60 text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
               }`}
             >
@@ -293,7 +299,7 @@ export default function AdminPage() {
               </select>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
               >
                 <Plus className="h-4 w-4" />
                 <span>{isAr ? "إضافة" : "Add"}</span>
@@ -311,7 +317,7 @@ export default function AdminPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => handleDeleteStation(st.id)}
+                    onClick={() => setConfirmDelete({ type: "station", id: st.id, name: st.name })}
                     className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -342,7 +348,7 @@ export default function AdminPage() {
               />
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
               >
                 <Plus className="h-4 w-4" />
                 <span>{isAr ? "إضافة فئة" : "Add"}</span>
@@ -364,7 +370,7 @@ export default function AdminPage() {
                     <span className="text-xs text-[var(--shell-text-muted)]">EGP/hr</span>
                     <button
                       type="button"
-                      onClick={() => handleRemoveCategory(type)}
+                      onClick={() => setConfirmDelete({ type: "category", name: type })}
                       className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15"
                       title={isAr ? "حذف الفئة بالكامل" : "Remove entire category"}
                     >
@@ -402,7 +408,7 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={handleSaveRates}
-                className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2 text-sm font-semibold text-white"
+                className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2 text-sm font-semibold text-white"
               >
                 {isAr ? "حفظ الأسعار" : "Save Pricing Settings"}
               </button>
@@ -443,7 +449,7 @@ export default function AdminPage() {
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-sm font-semibold text-white"
             >
               <Plus className="h-4 w-4" />
               <span>{isAr ? "إضافة صنف" : "Add Item"}</span>
@@ -461,7 +467,7 @@ export default function AdminPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleDeleteMenu(item.id)}
+                  onClick={() => setConfirmDelete({ type: "menu", id: item.id, name: item.name })}
                   className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/15"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -487,7 +493,7 @@ export default function AdminPage() {
                 step={5}
                 value={fontScale}
                 onChange={(e) => setFontScale(applyFontScale(Number(e.target.value)))}
-                className="flex-1 accent-emerald-500"
+                className="flex-1 accent-indigo-500"
               />
               <span className="text-sm font-mono w-12 text-end">{fontScale}%</span>
             </div>
@@ -499,7 +505,7 @@ export default function AdminPage() {
                   onClick={() => setFontScale(applyFontScale(preset))}
                   className={`px-3 py-1 rounded-lg text-xs border ${
                     fontScale === preset
-                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-400"
+                      ? "border-indigo-500 bg-indigo-500/15 text-indigo-400 light:text-indigo-700"
                       : "border-white/10"
                   }`}
                 >
@@ -511,7 +517,7 @@ export default function AdminPage() {
 
           <div className="rounded-2xl border app-shell-divider bg-[var(--shell-elevated)]/40 p-5 space-y-4">
             <h2 className="text-base font-semibold flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-emerald-400" />
+              <KeyRound className="h-4 w-4 text-slate-400" />
               <span>{isAr ? "ترخيص الاشتراك" : "Subscription License"}</span>
             </h2>
             {license && (
@@ -520,7 +526,7 @@ export default function AdminPage() {
                 <div>Machine ID: <span className="font-mono">{license.machineId}</span></div>
                 <div>
                   Status:{" "}
-                  <span className="text-emerald-400 font-semibold">
+                  <span className="text-slate-400 font-semibold">
                     {license.daysRemaining !== null && license.daysRemaining !== undefined
                       ? `${license.daysRemaining} days remaining`
                       : "Lifetime"}
@@ -538,11 +544,11 @@ export default function AdminPage() {
               />
               <button
                 type="submit"
-                className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 py-2 text-sm font-semibold text-white"
+                className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 py-2 text-sm font-semibold text-white"
               >
                 {isAr ? "تحديث الترخيص" : "Update / Renew License"}
               </button>
-              {renewMsg && <div className="text-xs text-emerald-400">{renewMsg}</div>}
+              {renewMsg && <div className="text-xs text-slate-400">{renewMsg}</div>}
             </form>
           </div>
 
@@ -576,6 +582,56 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {confirmDelete &&
+        createPortal(
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-6 space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/15 text-red-400">
+                  <Trash2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold">
+                    {isAr ? "تأكيد الحذف" : "Confirm Delete"}
+                  </h3>
+                  <p className="text-xs text-[var(--shell-text-muted)]">
+                    {isAr
+                      ? `هل أنت متأكد من حذف "${confirmDelete.name}"؟`
+                      : `Are you sure you want to delete "${confirmDelete.name}"?`}
+                  </p>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(null)}
+                  className="rounded-xl border border-white/10 px-4 py-2 text-sm font-medium hover:bg-white/5"
+                >
+                  {isAr ? "إلغاء" : "Cancel"}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const target = confirmDelete;
+                    setConfirmDelete(null);
+                    if (target.type === "station" && target.id != null) {
+                      await handleDeleteStation(target.id);
+                    } else if (target.type === "category") {
+                      await handleRemoveCategory(target.name);
+                    } else if (target.type === "menu" && target.id != null) {
+                      await handleDeleteMenu(target.id);
+                    }
+                  }}
+                  className="rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+                >
+                  {isAr ? "حذف" : "Delete"}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

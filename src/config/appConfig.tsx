@@ -66,7 +66,7 @@ export const appConfig: AppConfig = {
  * Helper component to render either custom logo image (if logoUrl is set) or icon logo
  */
 export const AppLogo: React.FC<{ className?: string; iconClassName?: string; style?: React.CSSProperties }> = ({
-  className = "w-10 h-10 rounded-xl bg-emerald-600 border border-emerald-400/40 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 overflow-hidden",
+  className = "w-10 h-10 rounded-xl bg-indigo-600 border border-indigo-400/40 flex items-center justify-center text-white shadow-lg shadow-slate-500/20 overflow-hidden",
   iconClassName = "w-6 h-6 text-white",
   style,
 }) => {

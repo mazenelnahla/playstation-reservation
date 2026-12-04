@@ -113,15 +113,15 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
       )}
 
       {/* Station Grid Header with Category Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900/90 p-4 rounded-2xl border border-emerald-500/20 shadow-lg gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between bg-slate-900/90 p-4 rounded-2xl border border-slate-500/20 shadow-lg gap-4">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+          <div className="p-2.5 rounded-xl bg-slate-500/20 text-slate-400 border border-slate-500/30">
             <Gamepad2 className="w-6 h-6 animate-pulse" />
           </div>
           <div>
             <h3 className="text-base font-extrabold text-white light:text-slate-900 flex items-center gap-2">
               {t("activeGamingSessions")}
-              <span className="text-xs bg-emerald-500/20 light:bg-emerald-100 text-emerald-300 light:text-emerald-800 font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 light:border-emerald-300">
+              <span className="text-xs bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800 font-bold px-2.5 py-0.5 rounded-full border border-slate-500/30 light:border-slate-300">
                 {activeSessions.length} {t("activeBadgeText")}
               </span>
             </h3>
@@ -137,7 +137,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
             onClick={() => setCategoryTab("ALL")}
             className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all ${
               categoryTab === "ALL"
-                ? "bg-emerald-600 text-white shadow-sm"
+                ? "bg-indigo-600 text-white shadow-sm"
                 : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
             }`}
           >
@@ -165,7 +165,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
 
       {filteredSessions.length === 0 ? (
         <div className="empty-station-card text-center py-10 rounded-2xl border border-white/10 dark:bg-slate-900/40 light:bg-white light:border-slate-300 light:shadow-md shadow-xs">
-          <Gamepad2 className="w-12 h-12 text-emerald-500 light:text-emerald-600 mx-auto mb-2 opacity-90" />
+          <Gamepad2 className="w-12 h-12 text-slate-500 light:text-slate-600 mx-auto mb-2 opacity-90" />
           <p className="text-sm font-extrabold text-slate-200 light:text-slate-900">{t("noActiveStations")}</p>
           <p className="text-xs text-slate-400 light:text-slate-600 mt-1">{t("startNewSessionPrompt")}</p>
         </div>
@@ -244,7 +244,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                     <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 light:text-slate-600 block mb-0.5">
                       {isOverdue ? t("overdueDelayLabel") : t("timeRemainingLabel")}
                     </span>
-                    <div className={`text-2xl font-black font-mono tracking-widest ${isOverdue ? "text-red-400 light:text-red-700 animate-pulse" : isWarning5Mins ? "text-amber-400 light:text-amber-800" : "text-emerald-400 light:text-emerald-800"}`}>
+                    <div className={`text-2xl font-black font-mono tracking-widest ${isOverdue ? "text-red-400 light:text-red-700 animate-pulse" : isWarning5Mins ? "text-amber-400 light:text-amber-800" : "text-slate-400 light:text-slate-800"}`}>
                       {isOverdue ? `+ ${formattedTimer}` : formattedTimer}
                     </div>
                   </div>
@@ -260,7 +260,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                   </button>
                   <button
                     onClick={() => setActiveReceiptSession(session)}
-                    className="w-1/2 h-9 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
+                    className="w-1/2 h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
                   >
                     <CheckCircle className="w-3.5 h-3.5" />
                     {t("checkout")}

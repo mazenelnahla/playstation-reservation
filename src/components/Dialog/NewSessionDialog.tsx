@@ -210,7 +210,7 @@ export default function NewSessionDialog({
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-400">
                   {isAr ? "اختر الجهاز والمدة وبيانات العميل. السعر:" : "Select station, booked hours, and customer info. Rate:"}{" "}
-                  <strong className="text-emerald-400">{currentRate} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
+                  <strong className="text-slate-400">{currentRate} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
                 </DialogDescription>
               </div>
               <button
@@ -258,7 +258,7 @@ export default function NewSessionDialog({
                   name="Device_Type"
                   value={selectedStation}
                   onChange={(e) => setSelectedStation(e.target.value)}
-                  className="w-full h-10 bg-slate-800 border border-white/10 rounded-xl px-3 text-sm font-normal text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full h-10 bg-slate-800 border border-white/10 rounded-xl px-3 text-sm font-normal text-white focus:outline-none focus:border-slate-500"
                 >
                   {stationTypes.map((st: string) => {
                     const linkedDevices = vendorNames.filter(
@@ -291,7 +291,7 @@ export default function NewSessionDialog({
                   name="VendorName"
                   value={selectedVendor}
                   onChange={(e) => setSelectedVendor(e.target.value)}
-                  className="w-full h-10 bg-slate-800 border border-white/10 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full h-10 bg-slate-800 border border-white/10 rounded-xl px-3 text-sm text-white focus:outline-none focus:border-slate-500"
                 >
                   {(() => {
                     const filteredVendors = vendorNames.filter(
@@ -330,7 +330,7 @@ export default function NewSessionDialog({
                   name="ModelName"
                   value={bookedHours}
                   onChange={(e) => setBookedHours(e.target.value)}
-                  className="w-full h-10 bg-slate-800 border border-emerald-500/40 font-normal rounded-xl px-3 text-sm text-emerald-400 focus:outline-none focus:border-emerald-500"
+                  className="w-full h-10 bg-slate-800 border border-slate-500/40 font-normal rounded-xl px-3 text-sm text-slate-400 focus:outline-none focus:border-slate-500"
                 >
                   <option value="1">1 Hour ({currentRate * 1} EGP)</option>
                   <option value="2">2 Hours ({currentRate * 2} EGP)</option>
@@ -371,7 +371,7 @@ export default function NewSessionDialog({
               <button
                 type="submit"
                 disabled={submitting || inUseDevices.has(selectedVendor) || downDevices.has(selectedVendor)}
-                className="h-10 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>{isAr ? "بدء الجلسة" : "Start Session"}</span>

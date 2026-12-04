@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLanguage } from "./context/LanguageContext";
+import DataGrid from "./components/ui/DataGrid";
 import {
   Users,
   UserPlus,
@@ -179,110 +181,141 @@ export default function UsersManagement() {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
         >
           <UserPlus className="h-4 w-4" />
           <span>{isAr ? "إضافة موظف" : "Add Staff Member"}</span>
         </button>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="h-4 w-4 text-[var(--shell-text-muted)] absolute top-1/2 -translate-y-1/2 start-3.5" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={isAr ? "بحث بالاسم أو البريد..." : "Search by name or email..."}
-          className="w-full rounded-xl border border-white/10 bg-[var(--shell-elevated)] ps-10 pe-4 py-2 text-sm focus:outline-none focus:border-emerald-500"
-        />
-      </div>
-
-      <div className="rounded-2xl border app-shell-divider overflow-hidden bg-[var(--shell-elevated)]/40">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-start">
-            <thead>
-              <tr className="border-b app-shell-divider">
-                <th className="px-4 py-3 text-start">{isAr ? "الاسم" : "Name"}</th>
-                <th className="px-4 py-3 text-start">{isAr ? "البريد الإلكتروني" : "Email"}</th>
-                <th className="px-4 py-3 text-center">{isAr ? "الصلاحية" : "Role"}</th>
-                <th className="px-4 py-3 text-end">{isAr ? "الإجراءات" : "Actions"}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {loading ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--shell-text-muted)]">
-                    {isAr ? "جاري التحميل..." : "Loading staff..."}
-                  </td>
-                </tr>
-              ) : filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={4} className="px-4 py-8 text-center text-[var(--shell-text-muted)]">
-                    {isAr ? "لا يوجد مستخدمون" : "No users found"}
-                  </td>
-                </tr>
-              ) : (
-                filtered.map((u) => {
-                  const admin = Boolean(u.isAdmin);
-                  const isSelf = u.id === currentUserId;
-                  return (
-                    <tr key={u.id} className="hover:bg-white/5 transition-colors">
-                      <td className="px-4 py-3 font-medium">
-                        {u.name}
-                        {isSelf && (
-                          <span className="ms-2 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400">
-                            {isAr ? "أنت" : "You"}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-[var(--shell-text-secondary)]">
-                        {u.email}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <button
-                          type="button"
-                          disabled={isSelf}
-                          onClick={() => handleToggleAdmin(u)}
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
-                            admin
-                              ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
-                              : "bg-slate-700/50 text-slate-300 border border-white/10"
-                          } ${isSelf ? "opacity-60 cursor-not-allowed" : "hover:opacity-80"}`}
-                        >
-                          <Shield className="h-3 w-3" />
-                          <span>{admin ? (isAr ? "مدير" : "Admin") : isAr ? "موظف" : "Staff"}</span>
-                        </button>
-                      </td>
-                      <td className="px-4 py-3 text-end">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEdit(u)}
-                            className="p-2 rounded-lg hover:bg-white/10 text-[var(--shell-text-secondary)] hover:text-white transition-colors"
-                            title={isAr ? "تعديل" : "Edit"}
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </button>
-                          {!isSelf && (
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(u)}
-                              className="p-2 rounded-lg hover:bg-red-500/15 text-red-400 transition-colors"
-                              title={isAr ? "حذف" : "Delete"}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <DataGrid<StaffUser>
+        data={users}
+        rowKey={(u) => u.id}
+        loading={loading}
+        loadingMessage={isAr ? "جاري التحميل..." : "Loading staff..."}
+        emptyMessage={isAr ? "لا يوجد مستخدمون" : "No users found"}
+        searchable={true}
+        searchPlaceholder={isAr ? "بحث بالاسم أو البريد..." : "Search by name or email..."}
+        defaultPageSize={15}
+        columns={[
+          {
+            key: "name",
+            header: isAr ? "الاسم" : "Name",
+            headerLabel: isAr ? "الاسم" : "Name",
+            minWidth: 180,
+            flex: 1.3,
+            accessor: (u) => u.name || "",
+            render: (u) => {
+              const isSelf = u.id === currentUserId;
+              return (
+                <div className="font-semibold text-[var(--shell-text)] flex items-center gap-2">
+                  <span className="truncate">{u.name}</span>
+                  {isSelf && (
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 light:text-indigo-700 border border-indigo-500/25 font-semibold shrink-0">
+                      {isAr ? "أنت" : "You"}
+                    </span>
+                  )}
+                </div>
+              );
+            },
+          },
+          {
+            key: "email",
+            header: isAr ? "البريد الإلكتروني" : "Email",
+            headerLabel: isAr ? "البريد الإلكتروني" : "Email",
+            minWidth: 200,
+            flex: 1.5,
+            accessor: (u) => u.email || "",
+            render: (u) => (
+              <span className="text-[var(--shell-text-secondary)] truncate block">
+                {u.email}
+              </span>
+            ),
+          },
+          {
+            key: "role",
+            header: isAr ? "الصلاحية" : "Role",
+            headerLabel: isAr ? "الصلاحية" : "Role",
+            minWidth: 130,
+            flex: 0.9,
+            align: "center",
+            accessor: (u) => (Boolean(u.isAdmin) ? "Admin" : "Staff"),
+            filterOptions: [
+              { value: "all", label: isAr ? "الكل" : "All" },
+              { value: "admin", label: isAr ? "مدير" : "Admin" },
+              { value: "staff", label: isAr ? "موظف" : "Staff" },
+            ],
+            defaultFilterOption: "all",
+            filterFn: (u, filterText, optVal) => {
+              const admin = Boolean(u.isAdmin);
+              if (optVal === "admin" && !admin) return false;
+              if (optVal === "staff" && admin) return false;
+              if (filterText) {
+                const label = admin ? "admin مدير" : "staff موظف";
+                if (!label.includes(filterText.toLowerCase())) return false;
+              }
+              return true;
+            },
+            render: (u) => {
+              const admin = Boolean(u.isAdmin);
+              const isSelf = u.id === currentUserId;
+              return (
+                <button
+                  type="button"
+                  disabled={isSelf}
+                  onClick={() => handleToggleAdmin(u)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-colors ${
+                    admin
+                      ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                      : "bg-slate-700/50 text-slate-300 border border-white/10"
+                  } ${isSelf ? "opacity-60 cursor-not-allowed" : "hover:opacity-80"}`}
+                >
+                  <Shield className="h-3 w-3" />
+                  <span>
+                    {admin ? (isAr ? "مدير" : "Admin") : isAr ? "موظف" : "Staff"}
+                  </span>
+                </button>
+              );
+            },
+          },
+          {
+            key: "actions",
+            header: isAr ? "الإجراءات" : "Actions",
+            headerLabel: isAr ? "الإجراءات" : "Actions",
+            width: "108px",
+            minWidth: 108,
+            align: "end",
+            sortable: false,
+            filterable: false,
+            hideable: false,
+            render: (u) => {
+              const isSelf = u.id === currentUserId;
+              return (
+                <div className="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(u)}
+                    className="p-2 rounded-lg hover:bg-[var(--shell-hover)] text-[var(--shell-text-secondary)] hover:text-[var(--shell-text)] transition-colors"
+                    title={isAr ? "تعديل" : "Edit"}
+                  >
+                    <Edit3 className="h-4 w-4" />
+                  </button>
+                  {!isSelf && (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(u)}
+                      className="p-2 rounded-lg hover:bg-red-500/15 text-red-400 transition-colors"
+                      title={isAr ? "حذف" : "Delete"}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              );
+            },
+          },
+        ]}
+      />
 
       {/* Create / Edit Modal */}
       <AnimatePresence>
@@ -371,7 +404,7 @@ export default function UsersManagement() {
                     type="checkbox"
                     checked={isAdmin}
                     onChange={(e) => setIsAdmin(e.target.checked)}
-                    className="w-4 h-4 rounded accent-emerald-500"
+                    className="w-4 h-4 rounded accent-slate-500"
                   />
                   <span className="text-sm">
                     {isAr ? "منح صلاحيات مدير النظام" : "Grant Administrator Privileges"}
@@ -395,7 +428,7 @@ export default function UsersManagement() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-50"
                   >
                     <Check className="h-4 w-4" />
                     <span>{saving ? (isAr ? "جاري الحفظ..." : "Saving...") : isAr ? "حفظ" : "Save"}</span>
@@ -408,19 +441,13 @@ export default function UsersManagement() {
       </AnimatePresence>
 
       {/* Delete Confirmation Modal */}
-      <AnimatePresence>
-        {deleteTarget && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+      {deleteTarget &&
+        createPortal(
+          <div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
             onClick={() => setDeleteTarget(null)}
           >
-            <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.96, opacity: 0 }}
+            <div
               onClick={(e) => e.stopPropagation()}
               className="app-shell-popover w-full max-w-sm rounded-2xl p-6 space-y-4"
             >
@@ -439,7 +466,7 @@ export default function UsersManagement() {
                 <button
                   type="button"
                   onClick={() => setDeleteTarget(null)}
-                  className="px-4 py-2 rounded-xl text-sm border border-white/10 hover:bg-white/5"
+                  className="px-4 py-2 rounded-xl text-sm border border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
                 >
                   {isAr ? "إلغاء" : "Cancel"}
                 </button>
@@ -451,10 +478,10 @@ export default function UsersManagement() {
                   {isAr ? "حذف" : "Delete"}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 }

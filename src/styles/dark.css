@@ -1,22 +1,22 @@
 /* Dark theme styles */
 
 button.primary:hover:not(:disabled),
-button.bg-emerald-600:hover:not(:disabled),
-button.bg-emerald-500:hover:not(:disabled),
-aside button.bg-emerald-600:hover:not(:disabled),
-aside a.bg-emerald-600:hover {
-  background-color: #047857 !important;
+button.bg-indigo-600:hover:not(:disabled),
+button.bg-indigo-500:hover:not(:disabled),
+aside button.bg-indigo-600:hover:not(:disabled),
+aside a.bg-indigo-600:hover {
+  background-color: #4338ca !important;
 }
 
 :root {
-  --staff-surface: #161513;
-  --staff-raised: #22201d;
-  --staff-border: rgba(235, 228, 218, 0.12);
-  --staff-muted: #8b847a;
-  --staff-label: #a39c92;
+  --staff-surface: #222228;
+  --staff-raised: #2c2c34;
+  --staff-border: rgba(255, 255, 255, 0.10);
+  --staff-muted: #9e9eae;
+  --staff-label: #d1d1dc;
 }
 
 .staff-dashboard {
   container-type: inline-size;
-  color: #ffffff;
+  color: #f4f4f8;
 }

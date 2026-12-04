@@ -32,6 +32,8 @@ interface HeaderNavbarProps {
   onToggleRightPanel: () => void;
   rightPanelOpen: boolean;
   theme: "dark" | "light";
+  themePreference: "system" | "light" | "dark";
+  onSelectTheme: (pref: "system" | "light" | "dark") => void;
   toggleTheme: () => void;
   username: string;
   isAdmin: boolean;
@@ -55,7 +57,7 @@ const getAvatarColorClass = (color: string) => {
     case "cyan":
       return "bg-cyan-600";
     default:
-      return "bg-emerald-600";
+      return "bg-indigo-600";
   }
 };
 
@@ -64,6 +66,8 @@ export function HeaderNavbar({
   onToggleRightPanel,
   rightPanelOpen,
   theme,
+  themePreference,
+  onSelectTheme,
   toggleTheme,
   username,
   isAdmin,
@@ -154,7 +158,7 @@ export function HeaderNavbar({
         </button>
 
         <NavLink to="/" className="flex items-center gap-2 min-w-0">
-          <Gamepad2 className="h-5 w-5 text-emerald-400 shrink-0" />
+          <Gamepad2 className="h-5 w-5 text-[var(--shell-text)] shrink-0" />
           <span className="text-sm font-semibold tracking-tight truncate">
             {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
           </span>
@@ -200,7 +204,7 @@ export function HeaderNavbar({
                 <button
                   type="button"
                   onClick={onToggleAlerts}
-                  className="text-[11px] font-medium text-emerald-400 hover:underline"
+                  className="text-[11px] font-medium text-slate-400 hover:underline"
                 >
                   {alertsEnabled
                     ? isAr
@@ -308,31 +312,38 @@ export function HeaderNavbar({
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  toggleTheme();
-                  setProfileMenuOpen(false);
-                }}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
-              >
-                <span className="flex items-center gap-2.5">
-                  {theme === "dark" ? (
-                    <Sun className="h-3.5 w-3.5 text-amber-400" />
-                  ) : (
-                    <Moon className="h-3.5 w-3.5" />
-                  )}
-                  <span>
-                    {theme === "dark"
-                      ? isAr
-                        ? "الوضع الفاتح"
-                        : "Light Mode"
-                      : isAr
-                        ? "الوضع الداكن"
-                        : "Dark Mode"}
-                  </span>
-                </span>
-              </button>
+              <div className="px-2.5 py-2 space-y-1.5">
+                <div className="text-[11px] font-medium text-[var(--shell-text-muted)]">
+                  {isAr ? "المظهر" : "Theme"}
+                </div>
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/20 light:bg-slate-200/70 p-1">
+                  {(
+                    [
+                      { id: "system", label: isAr ? "النظام" : "System" },
+                      { id: "light", label: isAr ? "فاتح" : "Light" },
+                      { id: "dark", label: isAr ? "داكن" : "Dark" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = themePreference === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectTheme(opt.id);
+                        }}
+                        className={`px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                          active
+                            ? "bg-indigo-600 text-white"
+                            : "text-[var(--shell-text-muted)] hover:bg-[var(--shell-hover)]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
               <button
                 type="button"
@@ -340,7 +351,9 @@ export function HeaderNavbar({
                   setProfileMenuOpen(false);
                   onLogout();
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs text-red-400 hover:bg-red-500/10"
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium hover:bg-red-500/10 transition-colors ${
+                  theme === "light" ? "text-red-600" : "text-red-400"
+                }`}
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>

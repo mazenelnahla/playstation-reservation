@@ -113,7 +113,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
           onClick={toggleLanguage}
           className="h-9 px-3 rounded-xl bg-slate-800/80 light:bg-white border border-white/10 light:border-slate-300 text-slate-200 light:text-slate-800 text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-slate-700 light:hover:bg-slate-100 transition-all"
         >
-          <Globe className="w-3.5 h-3.5 text-emerald-400 light:text-emerald-700" />
+          <Globe className="w-3.5 h-3.5 text-slate-400 light:text-slate-700" />
           <span>{t("switchLanguage")}</span>
         </button>
 
@@ -137,7 +137,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
       <div className="hidden sm:block fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 light:opacity-10 animate-pulse"></div>
         <div
-          className="absolute bottom-0 right-1/4 w-96 h-96 bg-emerald-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 light:opacity-10 animate-pulse"
+          className="absolute bottom-0 right-1/4 w-96 h-96 bg-slate-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 light:opacity-10 animate-pulse"
           style={{ animationDelay: "2s" }}
         ></div>
       </div>
@@ -159,7 +159,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
           >
             <div className="flex items-center justify-center mb-4">
               <AppLogo
-                className="w-16 h-16 rounded-2xl bg-emerald-600 border border-emerald-400/40 flex items-center justify-center text-white shadow-xl overflow-hidden"
+                className="w-16 h-16 rounded-2xl bg-indigo-600 border border-indigo-400/40 flex items-center justify-center text-white shadow-xl overflow-hidden"
                 iconClassName="w-9 h-9 text-white"
               />
             </div>
@@ -268,12 +268,12 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
             {/* Success Message */}
             {success && (
               <motion.div
-                className="flex items-center gap-2 p-2.5 bg-emerald-950/40 light:bg-emerald-100/90 border border-emerald-500/50 light:border-emerald-300 rounded-lg shadow-sm"
+                className="flex items-center gap-2 p-2.5 bg-slate-950/40 light:bg-slate-100/90 border border-slate-500/50 light:border-slate-300 rounded-lg shadow-sm"
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
               >
-                <CheckCircle className="text-emerald-400 light:text-emerald-700 shrink-0" size={18} />
-                <span className="text-emerald-300 light:text-emerald-950 text-xs sm:text-sm font-bold">
+                <CheckCircle className="text-slate-400 light:text-slate-700 shrink-0" size={18} />
+                <span className="text-slate-300 light:text-slate-950 text-xs sm:text-sm font-bold">
                   {isLogin
                     ? t("loginSuccess")
                     : t("accountCreatedSuccess")}

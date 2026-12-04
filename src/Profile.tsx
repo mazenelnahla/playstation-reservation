@@ -7,7 +7,7 @@ import { useLanguage } from "./context/LanguageContext";
 
 export const AVATAR_COLORS = [
   { id: "blue", label: "Blue", bgClass: "bg-blue-600", gradientClass: "from-blue-400 to-blue-600" },
-  { id: "emerald", label: "Emerald", bgClass: "bg-emerald-600", gradientClass: "from-emerald-400 to-emerald-600" },
+  { id: "emerald", label: "Emerald", bgClass: "bg-slate-600", gradientClass: "from-slate-400 to-slate-600" },
   { id: "purple", label: "Purple", bgClass: "bg-purple-600", gradientClass: "from-purple-400 to-purple-600" },
   { id: "amber", label: "Amber", bgClass: "bg-amber-600", gradientClass: "from-amber-400 to-amber-600" },
   { id: "rose", label: "Rose", bgClass: "bg-rose-600", gradientClass: "from-rose-400 to-rose-600" },
@@ -130,7 +130,7 @@ export default function Profile() {
         )}
 
         {success && (
-          <div className="mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm flex items-center gap-3">
+          <div className="mb-6 p-4 rounded-xl bg-slate-500/10 border border-slate-500/20 text-slate-400 text-sm flex items-center gap-3">
             <CheckCircle className="w-5 h-5 flex-shrink-0" />
             <span>{success}</span>
           </div>
@@ -198,7 +198,7 @@ export default function Profile() {
                   onClick={() => setLanguage("ar")}
                   className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
                     language === "ar"
-                      ? "bg-emerald-600 text-white border-emerald-400 shadow-md"
+                      ? "bg-indigo-600 text-white border-indigo-400 shadow-md"
                       : "bg-slate-800 text-slate-300 border-white/10 hover:bg-slate-700"
                   }`}
                 >

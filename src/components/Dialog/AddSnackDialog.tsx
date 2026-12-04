@@ -170,7 +170,7 @@ export default function AddSnackDialog({
                     Drinks & Snacks Bar (Coffee Net)
                   </DialogTitle>
                   <DialogDescription className="text-sm text-slate-400 light:text-slate-600">
-                    Station: <strong className="text-emerald-400 light:text-emerald-700">{session.Device_Type} ({session.VendorName})</strong> | Customer: <strong className="text-white light:text-slate-900">{session.CustomerName}</strong>
+                    Station: <strong className="text-slate-400 light:text-slate-700">{session.Device_Type} ({session.VendorName})</strong> | Customer: <strong className="text-white light:text-slate-900">{session.CustomerName}</strong>
                   </DialogDescription>
                 </div>
               </div>
@@ -292,10 +292,10 @@ export default function AddSnackDialog({
               <div>
                 <h4 className="text-sm font-bold text-slate-200 light:text-slate-900 flex items-center justify-between mb-3">
                   <span className="flex items-center gap-2">
-                    <ShoppingBag className="w-4 h-4 text-emerald-400 light:text-emerald-600" />
+                    <ShoppingBag className="w-4 h-4 text-slate-400 light:text-slate-600" />
                     Session Added Items
                   </span>
-                  <span className="text-xs font-semibold bg-emerald-500/20 light:bg-emerald-100 text-emerald-300 light:text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-500/30 light:border-emerald-300">
+                  <span className="text-xs font-semibold bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800 px-2 py-0.5 rounded-full border border-slate-500/30 light:border-slate-300">
                     {orders.length} items
                   </span>
                 </h4>
@@ -319,7 +319,7 @@ export default function AddSnackDialog({
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="min-w-[20px] font-bold text-emerald-400 light:text-emerald-700 text-center text-xs px-0.5">
+                            <span className="min-w-[20px] font-bold text-slate-400 light:text-slate-700 text-center text-xs px-0.5">
                               {order.quantity}x
                             </span>
                             <button
@@ -334,7 +334,7 @@ export default function AddSnackDialog({
                           <span className="font-medium text-slate-200 light:text-slate-900">{order.itemName}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-bold text-emerald-400 light:text-emerald-700">{order.price * order.quantity} EGP</span>
+                          <span className="font-bold text-slate-400 light:text-slate-700">{order.price * order.quantity} EGP</span>
                           <button
                             type="button"
                             onClick={() => handleDeleteOrder(order.id)}
@@ -358,7 +358,7 @@ export default function AddSnackDialog({
                 </div>
                 <Button
                   onClick={() => onOpenChange(false)}
-                  className="w-full mt-3 h-9 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg"
+                  className="w-full mt-3 h-9 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg"
                 >
                   Done & Close Bar
                 </Button>

@@ -133,7 +133,7 @@ export default function DetailedSessionReceipt({
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div id="print-area" dir={isRtl ? "rtl" : "ltr"} className="bg-slate-900 light:bg-white border border-emerald-500/30 light:border-slate-300 rounded-2xl shadow-2xl w-[96vw] max-w-xl max-h-[92vh] overflow-y-auto p-4 md:p-6 text-slate-100 light:text-slate-900 print:bg-white print:text-black print:border-0 print:shadow-none print:w-full print:max-w-none print:p-0">
+          <div id="print-area" dir={isRtl ? "rtl" : "ltr"} className="bg-slate-900 light:bg-white border border-slate-500/30 light:border-slate-300 rounded-2xl shadow-2xl w-[96vw] max-w-xl max-h-[92vh] overflow-y-auto p-4 md:p-6 text-slate-100 light:text-slate-900 print:bg-white print:text-black print:border-0 print:shadow-none print:w-full print:max-w-none print:p-0">
             
             {/* Top Logo & Date/Time Header - PRINT ONLY (Hidden on screen dialog view) */}
             <div className="hidden print:block text-center border-b border-dashed border-slate-300 pb-3 mb-4">
@@ -156,7 +156,7 @@ export default function DetailedSessionReceipt({
             <DialogHeader>
               <div className="flex items-center justify-between border-b border-white/10 light:border-slate-200 pb-3 mb-4 no-print">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-xl bg-emerald-500/20 light:bg-emerald-100 border border-emerald-500/30 text-emerald-400 light:text-emerald-700">
+                  <div className="p-3 rounded-xl bg-slate-500/20 light:bg-slate-100 border border-slate-500/30 text-slate-400 light:text-slate-700">
                     <Gamepad2 className="w-6 h-6" />
                   </div>
                   <div>
@@ -164,7 +164,7 @@ export default function DetailedSessionReceipt({
                       {isAr ? "فاتورة الجلسة وإنهاء الحساب" : "Station Receipt & Checkout"}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-slate-400 light:text-slate-600">
-                      {isAr ? "الجهاز / الغرفة: " : "Station: "}<strong className="text-emerald-400 light:text-emerald-700">{session.Device_Type} - {session.VendorName}</strong>
+                      {isAr ? "الجهاز / الغرفة: " : "Station: "}<strong className="text-slate-400 light:text-slate-700">{session.Device_Type} - {session.VendorName}</strong>
                     </DialogDescription>
                   </div>
                 </div>
@@ -253,7 +253,7 @@ export default function DetailedSessionReceipt({
               </div>
 
               {/* Financial Grand Total */}
-              <div className="bg-slate-950/80 light:bg-emerald-50 p-4 rounded-xl border border-emerald-500/40 light:border-emerald-300 text-emerald-300 light:text-emerald-950 space-y-2">
+              <div className="bg-slate-950/80 light:bg-slate-50 p-4 rounded-xl border border-slate-500/40 light:border-slate-300 text-slate-300 light:text-slate-950 space-y-2">
                 <div className="flex justify-between text-xs text-slate-300 light:text-slate-700">
                   <span>{isAr ? "تكلفة حجز اللعب الأساسية:" : "Base Gaming Session:"}</span>
                   <span className="font-semibold text-slate-100 light:text-slate-900">{baseSessionPrice} {currencyLabel}</span>
@@ -268,9 +268,9 @@ export default function DetailedSessionReceipt({
                   <span>{isAr ? "إجمالي المشروبات والمأكولات:" : "Drinks & Snacks Total:"}</span>
                   <span className="font-semibold text-amber-400 light:text-amber-800">+{snacksTotal} {currencyLabel}</span>
                 </div>
-                <div className="border-t border-emerald-500/30 light:border-emerald-300 pt-2 flex justify-between items-center text-lg font-extrabold text-white light:text-slate-900">
+                <div className="border-t border-slate-500/30 light:border-slate-300 pt-2 flex justify-between items-center text-lg font-extrabold text-white light:text-slate-900">
                   <span className="text-white light:text-slate-900">{isAr ? "إجمالي الفاتورة النهائية:" : "Grand Total Bill:"}</span>
-                  <span className="text-2xl text-emerald-400 light:text-emerald-700 font-black">{grandTotal} {currencyLabel}</span>
+                  <span className="text-2xl text-slate-400 light:text-slate-700 font-black">{grandTotal} {currencyLabel}</span>
                 </div>
               </div>
 
@@ -294,7 +294,7 @@ export default function DetailedSessionReceipt({
                 <Button
                   type="button"
                   onClick={handleConfirmCheckout}
-                  className="flex-1 h-10 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
+                  className="flex-1 h-10 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-slate-600/30"
                 >
                   <Check className="w-4 h-4" />
                   {isAr ? "تأكيد الحساب والإنهاء" : "Confirm Checkout"}

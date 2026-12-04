@@ -5,12 +5,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold leading-none tracking-[-0.005em] transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-500 focus-visible:outline-offset-1 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold leading-none tracking-[-0.005em] transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-slate-500 focus-visible:outline-offset-1 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98]",
   {
     variants: {
       variant: {
         primary:
-          "bg-emerald-600 text-white hover:bg-emerald-700",
+          "bg-indigo-600 text-white hover:bg-indigo-700",
         destructive:
           "bg-red-600 text-white hover:bg-red-700",
         outline:
@@ -19,11 +19,11 @@ const buttonVariants = cva(
           "bg-[var(--shell-elevated)] border border-[var(--shell-border)] text-[var(--shell-text)] hover:bg-[var(--shell-hover)]",
         ghost:
           "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] hover:text-[var(--shell-text)]",
-        link: "text-emerald-500 light:text-emerald-700 underline-offset-4 hover:underline",
+        link: "text-indigo-400 light:text-indigo-600 underline-offset-4 hover:underline",
         success:
-          "bg-emerald-600 text-white hover:bg-emerald-700",
+          "bg-indigo-600 text-white hover:bg-indigo-700",
         warning:
-          "bg-amber-500 text-slate-950 hover:bg-amber-600",
+          "bg-amber-500 text-white hover:bg-amber-600",
         danger:
           "bg-red-600 text-white hover:bg-red-700",
       },

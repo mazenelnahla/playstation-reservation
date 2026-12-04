@@ -86,8 +86,8 @@ export default function EditSessionDialog({
     <form className="space-y-5 text-slate-100" onSubmit={handleSubmit}>
       {/* SECTION 1: CUSTOMER & STATION INFO */}
       <div className="bg-slate-800/60 border border-white/10 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
-        <h3 className="text-sm font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-2 border-b border-white/10 pb-2.5">
-          <Gamepad2 className="w-4 h-4 text-emerald-400" />
+        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2 border-b border-white/10 pb-2.5">
+          <Gamepad2 className="w-4 h-4 text-slate-400" />
           <span>Session & Customer Details</span>
         </h3>
 
@@ -103,14 +103,14 @@ export default function EditSessionDialog({
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="e.g. John Doe"
-              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>
 
           {/* Customer Phone */}
           <div className="grid gap-1">
             <Label htmlFor="edit_CustomerPhoneNumber" className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-emerald-400" />
+              <Phone className="w-3.5 h-3.5 text-slate-400" />
               <span>Phone Number</span>
             </Label>
             <Input
@@ -118,7 +118,7 @@ export default function EditSessionDialog({
               value={customerPhoneNumber}
               onChange={(e) => setCustomerPhoneNumber(e.target.value)}
               placeholder="e.g. 01000000000"
-              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>
 
@@ -133,7 +133,7 @@ export default function EditSessionDialog({
               value={vendorName}
               onChange={(e) => setVendorName(e.target.value)}
               placeholder="e.g. PS5-01 / VIP Room 3"
-              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>
 
@@ -146,7 +146,7 @@ export default function EditSessionDialog({
               id="edit_Device_Type"
               value={deviceType}
               onChange={(e) => setDeviceType(e.target.value)}
-              className="h-10 text-xs bg-slate-900 border border-white/10 text-white rounded-xl px-3 outline-none focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border border-white/10 text-white rounded-xl px-3 outline-none focus:border-slate-400"
             >
               {(DEVICE_TYPES.length > 0 ? DEVICE_TYPES : CATEGORY_OPTIONS).map((cat) => (
                 <option key={cat} value={cat} className="bg-slate-900 text-white">
@@ -166,7 +166,7 @@ export default function EditSessionDialog({
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
               placeholder="e.g. 4K OLED / Dual Controllers"
-              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>
 
@@ -180,7 +180,7 @@ export default function EditSessionDialog({
               value={issue}
               onChange={(e) => setIssue(e.target.value)}
               placeholder="e.g. EA FC 25 / Tekken 8"
-              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border-white/10 text-white rounded-xl focus:border-slate-400"
             />
           </div>
         </div>
@@ -196,7 +196,7 @@ export default function EditSessionDialog({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {/* Total Cost / Price */}
           <div className="grid gap-1">
-            <Label htmlFor="edit_MaintinancePrice" className="text-xs font-semibold text-emerald-400 flex items-center gap-1">
+            <Label htmlFor="edit_MaintinancePrice" className="text-xs font-semibold text-slate-400 flex items-center gap-1">
               <DollarSign className="w-3.5 h-3.5" />
               <span>Total Price / Cost (EGP)</span>
             </Label>
@@ -205,7 +205,7 @@ export default function EditSessionDialog({
               value={maintinancePrice}
               onChange={(e) => setMaintinancePrice(e.target.value)}
               placeholder="e.g. 150"
-              className="h-10 text-xs bg-slate-900 border-emerald-500/30 text-emerald-400 font-extrabold rounded-xl focus:border-emerald-400"
+              className="h-10 text-xs bg-slate-900 border-slate-500/30 text-slate-400 font-extrabold rounded-xl focus:border-slate-400"
             />
           </div>
 
@@ -301,7 +301,7 @@ export default function EditSessionDialog({
           size="sm"
           variant="success"
           type="submit"
-          className="h-10 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold"
+          className="h-10 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold"
         >
           <Save className="w-4 h-4 mr-1.5" />
           {t("save")}
