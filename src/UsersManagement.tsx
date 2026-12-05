@@ -24,7 +24,7 @@ interface StaffUser {
 }
 
 export default function UsersManagement() {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const isAr = language === "ar";
 
   const [users, setUsers] = useState<StaffUser[]>([]);
@@ -87,7 +87,7 @@ export default function UsersManagement() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
-      setError(isAr ? "الاسم والبريد الإلكتروني مطلوبان" : "Name and email are required");
+      setError(isAr ? "الاسم واسم المستخدم أو البريد الإلكتروني مطلوبان" : "Name and username or email are required");
       return;
     }
     if (!editingUser && !password.trim()) {
@@ -195,7 +195,7 @@ export default function UsersManagement() {
         loadingMessage={isAr ? "جاري التحميل..." : "Loading staff..."}
         emptyMessage={isAr ? "لا يوجد مستخدمون" : "No users found"}
         searchable={true}
-        searchPlaceholder={isAr ? "بحث بالاسم أو البريد..." : "Search by name or email..."}
+        searchPlaceholder={isAr ? "بحث بالاسم أو اسم المستخدم أو البريد..." : "Search by name, username, or email..."}
         defaultPageSize={15}
         columns={[
           {
@@ -221,8 +221,8 @@ export default function UsersManagement() {
           },
           {
             key: "email",
-            header: isAr ? "البريد الإلكتروني" : "Email",
-            headerLabel: isAr ? "البريد الإلكتروني" : "Email",
+            header: t("loginLabel"),
+            headerLabel: t("loginLabel"),
             minWidth: 200,
             flex: 1.5,
             accessor: (u) => u.email || "",
@@ -368,10 +368,10 @@ export default function UsersManagement() {
 
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[var(--shell-text-secondary)]">
-                    {isAr ? "البريد الإلكتروني" : "Email"}
+                    {t("loginLabel")}
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-xl border border-white/10 bg-[var(--shell-workspace)] px-3.5 py-2 text-sm"

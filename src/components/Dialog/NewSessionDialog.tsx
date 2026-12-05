@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Button from "../ui/Button";
 import Field from "../ui/Field";
+import Label from "../ui/Label";
 import Dialog, {
   DialogDescription,
   DialogHeader,
@@ -100,9 +101,8 @@ export default function NewSessionDialog({
         (v) => !inUseDevices.has(v.name) && !downDevices.has(v.name)
       );
       const candidates = available.length > 0 ? available : matchingStationVendors.length > 0 ? matchingStationVendors : vendorNames;
-      const nextVendor = candidates[0].name;
-      if (nextVendor !== selectedVendor) {
-        setSelectedVendor(nextVendor);
+      if (!candidates.some((vendor) => vendor.name === selectedVendor)) {
+        setSelectedVendor(candidates[0].name);
       }
     }
   }, [selectedStation, vendorNames, selectedVendor, inUseDevices, downDevices]);
@@ -233,6 +233,7 @@ export default function NewSessionDialog({
               <Field
                 id="CustomerName"
                 name="CustomerName"
+                labelClassName="text-xs"
                 label={isAr ? "اسم العميل" : "Customer Name"}
                 placeholder={isAr ? "مثال: أحمد" : "e.g. Ahmed"}
                 className="h-10 text-sm font-normal"
@@ -241,6 +242,7 @@ export default function NewSessionDialog({
               <Field
                 id="CustomerPhoneNumber"
                 name="CustomerPhoneNumber"
+                labelClassName="text-xs"
                 label={isAr ? "رقم الهاتف" : "Customer Phone"}
                 placeholder="010..."
                 inputMode="numeric"
@@ -250,11 +252,12 @@ export default function NewSessionDialog({
                 }}
                 className="h-10 text-sm font-normal"
               />
-              <div>
-                <label className="text-xs font-semibold text-slate-300 mb-1 block">
+              <div className="grid gap-1">
+                <Label htmlFor="Device_Type" className="text-xs">
                   {isAr ? "نوع الجهاز / الغرفة" : "Station Type / Room"}
-                </label>
+                </Label>
                 <select
+                  id="Device_Type"
                   name="Device_Type"
                   value={selectedStation}
                   onChange={(e) => setSelectedStation(e.target.value)}
@@ -283,11 +286,12 @@ export default function NewSessionDialog({
                   })}
                 </select>
               </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-300 mb-1 block">
+              <div className="grid gap-1">
+                <Label htmlFor="VendorName" className="text-xs">
                   {isAr ? "الموديل / الفئة" : "Device Model / Category"}
-                </label>
+                </Label>
                 <select
+                  id="VendorName"
                   name="VendorName"
                   value={selectedVendor}
                   onChange={(e) => setSelectedVendor(e.target.value)}
@@ -322,11 +326,12 @@ export default function NewSessionDialog({
                   })()}
                 </select>
               </div>
-              <div>
-                <label className="text-xs font-semibold text-slate-300 mb-1 block">
+              <div className="grid gap-1">
+                <Label htmlFor="ModelName" className="text-xs">
                   {isAr ? "المدة المحجوزة والسعر" : "Booked Duration & Calculated Price"}
-                </label>
+                </Label>
                 <select
+                  id="ModelName"
                   name="ModelName"
                   value={bookedHours}
                   onChange={(e) => setBookedHours(e.target.value)}
@@ -347,6 +352,7 @@ export default function NewSessionDialog({
               <Field
                 id="issue"
                 name="issue"
+                labelClassName="text-xs"
                 label={isAr ? "ملاحظات الجلسة / الدراعات" : "Session Notes / Controllers"}
                 placeholder={isAr ? "مثال: 2 دراع لاسلكي" : "e.g. 2 Wireless Controllers"}
                 className="h-10 text-sm font-normal"
@@ -354,6 +360,7 @@ export default function NewSessionDialog({
               <Field
                 id="Notes"
                 name="Notes"
+                labelClassName="text-xs"
                 label={isAr ? "ملاحظات إضافية" : "Additional Notes"}
                 placeholder={isAr ? "طلبات خاصة" : "Special requests"}
                 className="h-10 text-sm font-normal"

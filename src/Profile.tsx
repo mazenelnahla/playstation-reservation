@@ -43,7 +43,7 @@ export default function Profile() {
       return;
     }
     if (!email.trim()) {
-      setError(isArabic ? "يرجى إدخال البريد الإلكتروني." : "Enter your email address.");
+      setError(isArabic ? "يرجى إدخال اسم المستخدم أو البريد الإلكتروني." : "Enter your username or email.");
       return;
     }
     if (password !== confirmPassword) {
@@ -56,7 +56,7 @@ export default function Profile() {
     try {
       const payload: { name: string; email: string; isAdmin: boolean; password?: string } = {
         name,
-        email,
+        email: email.trim(),
         isAdmin,
       };
       if (password) {
@@ -77,7 +77,7 @@ export default function Profile() {
 
       // Update local storage
       localStorage.setItem("username", name);
-      localStorage.setItem("email", email);
+      localStorage.setItem("email", email.trim());
       localStorage.setItem("avatarColor", avatarColor);
 
       // Dispatch custom event to update navbar/sidebar immediately
@@ -187,10 +187,10 @@ export default function Profile() {
                 </div>
               </div>
               <div className="grid min-w-0 gap-2">
-                <Label htmlFor="email">{t("emailAddress")}</Label>
+                <Label htmlFor="email">{t("loginLabel")}</Label>
                 <div className="relative min-w-0">
                   <Mail className={iconClass} aria-hidden="true" />
-                  <Input id="email" name="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} required />
+                  <Input id="email" name="email" type="text" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} className={inputClass} required />
                 </div>
               </div>
             </div>

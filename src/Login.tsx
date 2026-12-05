@@ -40,7 +40,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
     try {
       const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
       const payload = isLogin
-        ? { email: formData.email, password: formData.password }
+        ? { email: formData.email.trim(), password: formData.password }
         : formData;
 
       const response = await fetch(endpoint, {
@@ -166,6 +166,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
             <h1 className="text-xl sm:text-3xl font-bold text-white light:text-slate-900 mb-1 sm:mb-2">
               {isLogin ? t("welcomeBack") : t("createAccountTitle")}
             </h1>
+            <p className="text-sm font-semibold">{t("appName")}</p>
             <p className="text-xs sm:text-sm text-slate-300 light:text-slate-600">
               {isLogin ? t("signInDesc") : t("createAccountDesc")}
             </p>
@@ -208,7 +209,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
               transition={{ delay: !isLogin ? 0.5 : 0.4 }}
             >
               <label className="block text-xs sm:text-sm font-medium text-slate-200 light:text-slate-700 mb-1">
-                {t("emailLabel")}
+                {t(isLogin ? "loginLabel" : "emailLabel")}
               </label>
               <div className="relative">
                 <Mail
@@ -216,11 +217,12 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
                   size={18}
                 />
                 <input
-                  type="email"
+                  type={isLogin ? "text" : "email"}
+                  autoComplete={isLogin ? "username" : "email"}
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  placeholder={t("emailPlaceholder")}
+                  placeholder={t(isLogin ? "loginLabel" : "emailPlaceholder")}
                   required
                   className={`w-full ${isRtl ? "pr-9 sm:pr-10 pl-3" : "pl-9 sm:pl-10 pr-3"} py-2 sm:py-3 bg-slate-800/80 light:bg-slate-50 border border-white/10 light:border-slate-300 rounded-lg text-white light:text-slate-900 text-sm placeholder-slate-400 light:placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-all`}
                 />

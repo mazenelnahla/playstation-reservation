@@ -131,7 +131,12 @@ export function sendBrowserRequestNotification(options: {
   body: string;
   onClick?: () => void;
 }): void {
-  if (typeof window === "undefined" || !("Notification" in window)) return;
+  if (typeof window === "undefined") return;
+  if (window.desktopAlerts) {
+    window.desktopAlerts.notify(options.title, options.body);
+    return;
+  }
+  if (!("Notification" in window)) return;
   if (Notification.permission !== "granted") return;
 
   const uniqueTag = `bowling-new-request-${Date.now()}`;

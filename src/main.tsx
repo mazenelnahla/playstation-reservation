@@ -3,6 +3,8 @@ import ReactDOM from "react-dom/client";
 import HomePage from "./Home";
 import AdminPage from "./Admin";
 import Login from "./Login";
+import VenueSetup from "./components/VenueSetup";
+import { applyVenueBranding } from "./config/appConfig";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./index.css";
 import "./styles/dark.css";
@@ -74,55 +76,80 @@ function LoginWrapper() {
   return <Login theme={theme} toggleTheme={toggleTheme} />;
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <LanguageProvider>
-      <LicenseGuard>
-        <BrowserRouter>
-          <Routes>
-            <Route
-              path="/login"
-              element={
-                <GuestRoute>
-                  <LoginWrapper />
-                </GuestRoute>
-              }
-            />
-            <Route
-              path="/*"
-              element={
-                <ProtectedRoute>
-                  <Layout>
-                    <Routes>
-                      <Route path="/" element={<HomePage />} />
-                      <Route path="/Reports" element={<ReportsPage />} />
-                      <Route path="/Maintenance" element={<MaintenancePage />} />
-                      <Route path="/Profile" element={<Profile />} />
-                      <Route
-                        path="/Admin"
-                        element={
-                          <AdminRoute>
-                            <AdminPage />
-                          </AdminRoute>
-                        }
-                      />
-                      <Route
-                        path="/Users"
-                        element={
-                          <AdminRoute>
-                            <UsersManagement />
-                          </AdminRoute>
-                        }
-                      />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
-                  </Layout>
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </BrowserRouter>
-      </LicenseGuard>
-    </LanguageProvider>
-  </React.StrictMode>,
-);
+const root = ReactDOM.createRoot(document.getElementById("root")!);
+
+function renderApp() {
+  root.render(
+    <React.StrictMode>
+      <LanguageProvider>
+        <LicenseGuard>
+          <BrowserRouter>
+            <Routes>
+              <Route
+                path="/login"
+                element={
+                  <GuestRoute>
+                    <LoginWrapper />
+                  </GuestRoute>
+                }
+              />
+              <Route
+                path="/*"
+                element={
+                  <ProtectedRoute>
+                    <Layout>
+                      <Routes>
+                        <Route path="/" element={<HomePage />} />
+                        <Route path="/Reports" element={<ReportsPage />} />
+                        <Route path="/Maintenance" element={<MaintenancePage />} />
+                        <Route path="/Profile" element={<Profile />} />
+                        <Route
+                          path="/Admin"
+                          element={
+                            <AdminRoute>
+                              <AdminPage />
+                            </AdminRoute>
+                          }
+                        />
+                        <Route
+                          path="/Users"
+                          element={
+                            <AdminRoute>
+                              <UsersManagement />
+                            </AdminRoute>
+                          }
+                        />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </Layout>
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </BrowserRouter>
+        </LicenseGuard>
+      </LanguageProvider>
+    </React.StrictMode>,
+  );
+}
+
+async function boot() {
+  try {
+    const response = await fetch("/api/setup");
+    if (!response.ok && response.status !== 404) throw new Error("Setup status unavailable");
+    if (response.ok && response.headers.get("content-type")?.includes("application/json")) {
+      const { venue, needsAdmin } = await response.json();
+      if (!venue) {
+        document.title = "Venue setup";
+        root.render(<VenueSetup needsAdmin={needsAdmin} />);
+        return;
+      }
+      applyVenueBranding(venue);
+    }
+    renderApp();
+  } catch {
+    root.render(<main className="p-6"><p>Could not load the app.</p><button onClick={() => window.location.reload()}>Retry</button></main>);
+  }
+}
+
+void boot();

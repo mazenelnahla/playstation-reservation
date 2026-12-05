@@ -21,7 +21,7 @@ const buttonVariants = cva(
           "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)] hover:text-[var(--shell-text)]",
         link: "text-indigo-400 light:text-indigo-600 underline-offset-4 hover:underline",
         success:
-          "bg-indigo-600 text-white hover:bg-indigo-700",
+          "bg-emerald-700 text-white hover:bg-emerald-800",
         warning:
           "bg-amber-500 text-white hover:bg-amber-600",
         danger:

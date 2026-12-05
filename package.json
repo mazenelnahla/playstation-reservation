@@ -1,7 +1,7 @@
 {
   "name": "records-vite",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "main": "electron-main.cjs",
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "start": "npm run server & npm run dev",
     "electron": "electron .",
     "electron:dev": "npm run server & vite & wait-on http://localhost:5173 && electron .",
-    "electron:build": "npm run build && electron-builder",
+    "electron:build": "npm run build && node scripts/build-windows.js",
     "build": "vite build",
     "preview": "vite preview",
     "hash": "node scripts/hash.js"
@@ -19,7 +19,7 @@
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.3",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^12.4.1",
+    "better-sqlite3": "13.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^1.2.1",
     "cors": "^2.8.5",
@@ -45,6 +45,8 @@
     "@types/uuid": "^10.0.0",
     "@vitejs/plugin-react": "^5.0.1",
     "autoprefixer": "^10.4.18",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.4",
     "typescript": "^5.4.5",
@@ -52,9 +54,50 @@
     "wait-on": "^9.1.0"
   },
   "allowScripts": {
-    "better-sqlite3@12.6.2": true,
     "electron-winstaller@5.4.0": true,
     "esbuild@0.27.2": true,
-    "fsevents@2.3.3": true
-  }
+    "fsevents@2.3.3": true,
+    "better-sqlite3@13.2.0": false
+  },
+  "productName": "PlayStation Lounge",
+  "build": {
+    "appId": "com.playstationlounge.reservation",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.cjs",
+      "electron-preload.cjs",
+      "server/**/*",
+      "!node_modules/better-sqlite3/prebuilds/{darwin-*,linux*,win32-arm64.node}"
+    ],
+    "asarUnpack": [
+      "**/better-sqlite3/prebuilds/win32-x64.node"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "public/favicon.png",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "createDesktopShortcut": true,
+      "artifactName": "PlayStation-Lounge-Setup-${version}-x64.${ext}",
+      "include": "scripts/installer.nsh",
+      "deleteAppDataOnUninstall": true
+    },
+    "toolsets": {
+      "nsis": "1.2.1"
+    }
+  },
+  "author": "Auto Spectra"
 }

@@ -52,15 +52,26 @@ export interface AppConfig {
  * for different clients/venues.
  */
 export const appConfig: AppConfig = {
-  appName: "Playstation",
-  appNameAr: "بلايستيشن هب",
+  appName: "PlayStation Lounge",
+  appNameAr: "بلايستيشن لاونج",
   appSubtitle: "Gaming & Coffee Net",
   appSubtitleAr: "مركز ألعاب بلايستيشن وكافيه",
   logoUrl: "", // e.g. "/logo.png" if using custom logo image
   logoIcon: Gamepad2,
-  copyrightText: "PlayStation Hub & Coffee Net System",
-  copyrightTextAr: "نظام إدارة صالة البلايستيشن والكافيه",
+  copyrightText: "PlayStation Lounge",
+  copyrightTextAr: "بلايستيشن لاونج",
 };
+
+export function applyVenueBranding(venue: { nameEn: string; nameAr: string; logoUrl?: string }) {
+  appConfig.appName = venue.nameEn;
+  appConfig.appNameAr = venue.nameAr;
+  appConfig.copyrightText = venue.nameEn;
+  appConfig.copyrightTextAr = venue.nameAr;
+  appConfig.logoUrl = venue.logoUrl;
+
+  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (favicon && venue.logoUrl) favicon.href = venue.logoUrl;
+}
 
 /**
  * Helper component to render either custom logo image (if logoUrl is set) or icon logo

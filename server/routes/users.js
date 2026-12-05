@@ -28,7 +28,7 @@ router.post("/", async (req, res) => {
 
     const existingUser = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
     if (existingUser) {
-      return res.status(409).json({ error: "User already exists with this email" });
+      return res.status(409).json({ error: "This username or email is already in use" });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -65,7 +65,7 @@ router.put("/:id", async (req, res) => {
         .prepare("SELECT * FROM users WHERE email = ? AND id != ?")
         .get(email, req.params.id);
       if (existing) {
-        return res.status(409).json({ error: "Email is already taken by another account" });
+        return res.status(409).json({ error: "This username or email is already in use" });
       }
     }
 

@@ -1,3 +1,4 @@
+import { AppLogo } from "../../config/appConfig";
 import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
@@ -142,9 +143,9 @@ export function HeaderNavbar({
           </button>
 
           <NavLink to="/" className="flex items-center gap-2 min-w-0">
-            <Gamepad2 className="h-5 w-5 shrink-0 text-[var(--shell-text)]" />
+            <AppLogo className="h-5 w-5 shrink-0" iconClassName="h-5 w-5 text-[var(--shell-text)]" />
             <span className="text-sm font-semibold tracking-tight truncate">
-              {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
+              {t("appName")}
             </span>
           </NavLink>
 

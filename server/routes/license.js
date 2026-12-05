@@ -1,15 +1,15 @@
 import express from "express";
 import { getDb } from "../db.js";
-import { getMachineId, verifyLicenseKey } from "../utils/licenseCrypto.js";
+import { DAY_MS, getMachineId, verifyLicenseKey } from "../utils/licenseCrypto.js";
 
 const router = express.Router();
 
 export function getLicenseStatus() {
   const machineId = getMachineId();
   const db = getDb();
-  const row = db.prepare("SELECT * FROM app_license WHERE id = 1").get();
+  const row = db.prepare("SELECT licenseKey FROM app_license WHERE id = 1").get();
 
-  if (!row || !row.licenseKey || !row.licenseKey.trim()) {
+  if (!row) {
     return {
       licensed: false,
       status: "missing",
@@ -21,28 +21,25 @@ export function getLicenseStatus() {
   if (!verification.valid) {
     return {
       licensed: false,
-      status: verification.reason?.toLowerCase().includes("expired") ? "expired" : "missing",
+      status: "missing",
       machineId,
     };
   }
 
+  const { payload } = verification;
   const now = Date.now();
-  const expiresMs = row.expiresAt ? new Date(row.expiresAt).getTime() : null;
-  const isExpired = expiresMs !== null && expiresMs <= now;
-  const daysRemaining =
-    expiresMs !== null
-      ? Math.max(0, Math.ceil((expiresMs - now) / (1000 * 60 * 60 * 24)))
-      : null;
+  const isExpired = payload.end !== null && payload.end <= now;
+  const isActive = payload.start <= now && !isExpired;
 
   return {
-    licensed: !isExpired && row.status === "active",
-    status: isExpired ? "expired" : row.status,
+    licensed: isActive,
+    status: isExpired ? "expired" : isActive ? "active" : "missing",
     machineId,
-    planName: row.planName,
-    customerName: row.customerName || undefined,
-    activatedAt: row.activatedAt,
-    expiresAt: row.expiresAt,
-    daysRemaining,
+    planName: payload.p,
+    customerName: payload.c || undefined,
+    activatedAt: new Date(payload.start).toISOString(),
+    expiresAt: payload.end === null ? null : new Date(payload.end).toISOString(),
+    daysRemaining: payload.end === null ? null : Math.max(0, Math.ceil((payload.end - now) / DAY_MS)),
   };
 }
 
@@ -66,11 +63,13 @@ router.post("/activate", (req, res) => {
     }
 
     const { payload } = result;
-    const now = new Date();
-    const expiresAt =
-      payload.d > 0
-        ? new Date(now.getTime() + payload.d * 24 * 60 * 60 * 1000).toISOString()
-        : null;
+    const now = Date.now();
+    if (payload.start > now) {
+      return res.status(400).json({ error: "Subscription has not started" });
+    }
+    if (payload.end !== null && payload.end <= now) {
+      return res.status(400).json({ error: "Subscription has expired" });
+    }
 
     const db = getDb();
     db.prepare(
@@ -89,8 +88,8 @@ router.post("/activate", (req, res) => {
       payload.p,
       payload.c || null,
       payload.m || machineId,
-      now.toISOString(),
-      expiresAt
+      new Date(payload.start).toISOString(),
+      payload.end === null ? null : new Date(payload.end).toISOString()
     );
 
     res.json(getLicenseStatus());

@@ -7,7 +7,7 @@ interface DbUnlockModalProps {
 }
 
 export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -108,7 +108,7 @@ export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
           </form>
 
           <p className="text-xs text-slate-600 mt-6">
-            {isAr ? "Playstation Hub System Security" : "Playstation Hub Security Protection"}
+            {t("appName")}
           </p>
         </div>
       </div>

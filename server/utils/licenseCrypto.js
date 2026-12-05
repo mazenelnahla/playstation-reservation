@@ -2,16 +2,12 @@ import crypto from "crypto";
 import os from "os";
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
+import { dataDir } from "./dataDirectory.js";
+import { LICENSE_PUBLIC_KEY } from "./licensePublicKey.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const LICENSE_SECRET =
-  process.env.LICENSE_SECRET || "ps-lounge-subscription-secret-2026";
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function getMachineId() {
-  const dataDir = path.join(__dirname, "../../data");
   const machineFile = path.join(dataDir, "machine.id");
 
   try {
@@ -52,17 +48,6 @@ export function getMachineId() {
   return formatted;
 }
 
-export function signLicensePayload(payload) {
-  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
-    "base64url"
-  );
-  const sig = crypto
-    .createHmac("sha256", LICENSE_SECRET)
-    .update(encoded)
-    .digest("base64url");
-  return `PS1.${encoded}.${sig}`;
-}
-
 export function verifyLicenseKey(key, currentMachineId) {
   if (!key || typeof key !== "string") {
     return { valid: false, reason: "License key is required" };
@@ -70,22 +55,12 @@ export function verifyLicenseKey(key, currentMachineId) {
 
   const trimmed = key.trim();
   const parts = trimmed.split(".");
-  if (parts.length !== 3 || parts[0] !== "PS1") {
+  if (parts.length !== 3 || parts[0] !== "PS2") {
     return { valid: false, reason: "Invalid license key format" };
   }
 
   const [, encoded, sig] = parts;
-  const expectedSig = crypto
-    .createHmac("sha256", LICENSE_SECRET)
-    .update(encoded)
-    .digest("base64url");
-
-  const sigBuf = Buffer.from(sig);
-  const expectedBuf = Buffer.from(expectedSig);
-  if (
-    sigBuf.length !== expectedBuf.length ||
-    !crypto.timingSafeEqual(sigBuf, expectedBuf)
-  ) {
+  if (!crypto.verify(null, Buffer.from(`PS2.${encoded}`), LICENSE_PUBLIC_KEY, Buffer.from(sig, "base64url"))) {
     return { valid: false, reason: "Invalid license signature" };
   }
 
@@ -96,8 +71,13 @@ export function verifyLicenseKey(key, currentMachineId) {
     return { valid: false, reason: "Corrupted license payload" };
   }
 
-  if (!payload || typeof payload.p !== "string" || typeof payload.d !== "number") {
-    return { valid: false, reason: "Incomplete license data" };
+  if (
+    !payload ||
+    typeof payload.p !== "string" ||
+    !isTimestamp(payload.start) ||
+    (payload.end !== null && (!isTimestamp(payload.end) || payload.end <= payload.start))
+  ) {
+    return { valid: false, reason: "Incomplete or invalid license dates" };
   }
 
   if (payload.m && currentMachineId && payload.m !== currentMachineId) {
@@ -108,4 +88,8 @@ export function verifyLicenseKey(key, currentMachineId) {
   }
 
   return { valid: true, payload };
+}
+
+function isTimestamp(value) {
+  return Number.isSafeInteger(value) && Number.isFinite(new Date(value).getTime());
 }

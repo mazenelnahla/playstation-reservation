@@ -645,7 +645,7 @@ export default function AdminPage() {
                 type="text"
                 value={renewKey}
                 onChange={(e) => setRenewKey(e.target.value)}
-                placeholder="PS1...."
+                placeholder="PS2...."
                 className="w-full h-10 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-3 text-xs font-mono text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
               />
               <button

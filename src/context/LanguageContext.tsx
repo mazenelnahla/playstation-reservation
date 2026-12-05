@@ -6,7 +6,7 @@ export type Language = "en" | "ar";
 export const translations = {
   en: {
     // Navbar & Sidebar
-    appName: appConfig.appName,
+    appName: "",
     appSub: appConfig.appSubtitle,
     jobs: "Dashboard",
     archiveTable: "Sessions History",
@@ -28,6 +28,7 @@ export const translations = {
     createAccountDesc: "Create a new account to get started",
     fullNameLabel: "Full Name",
     fullNamePlaceholder: "Enter your full name",
+    loginLabel: "Username or email",
     emailLabel: "Email Address",
     emailPlaceholder: "you@example.com",
     passwordLabel: "Password",
@@ -40,7 +41,7 @@ export const translations = {
     signInLink: "Sign in",
     loginSuccess: "Login successful! Redirecting...",
     accountCreatedSuccess: "Account created! Redirecting to login...",
-    footerCopyright: appConfig.copyrightText,
+    footerCopyright: "",
 
     // Search & Filter
     searchPlaceholder: "Search customer, station, employee...",
@@ -233,7 +234,7 @@ export const translations = {
   },
   ar: {
     // Navbar & Sidebar
-    appName: appConfig.appNameAr || appConfig.appName,
+    appName: "",
     appSub: appConfig.appSubtitleAr || appConfig.appSubtitle,
     jobs: "لوحة التحكم",
     archiveTable: "سجل الجلسات",
@@ -255,6 +256,7 @@ export const translations = {
     createAccountDesc: "أدخل بياناتك لإنشاء حساب جديد في النظام",
     fullNameLabel: "الاسم بالكامل",
     fullNamePlaceholder: "أدخل اسمك بالكامل",
+    loginLabel: "اسم المستخدم أو البريد الإلكتروني",
     emailLabel: "البريد الإلكتروني",
     emailPlaceholder: "name@example.com",
     passwordLabel: "كلمة المرور",
@@ -267,7 +269,7 @@ export const translations = {
     signInLink: "تسجيل الدخول",
     loginSuccess: "تم تسجيل الدخول بنجاح! جاري التوجيه...",
     accountCreatedSuccess: "تم إنشاء الحساب بنجاح! جاري التوجيه لتسجيل الدخول...",
-    footerCopyright: appConfig.copyrightTextAr || appConfig.copyrightText,
+    footerCopyright: "",
 
     // Search & Filter
     searchPlaceholder: "بحث باسم العميل، الجهاز، الموظف...",
@@ -482,7 +484,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     localStorage.setItem("language", language);
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-    document.title = translations[language].appName || appConfig.appName;
+    document.title = language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
   }, [language]);
 
   const setLanguage = (lang: Language) => {
@@ -494,6 +496,8 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const t = (key: TranslationKey): string => {
+    if (key === "appName") return language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
+    if (key === "footerCopyright") return language === "ar" ? appConfig.copyrightTextAr || appConfig.copyrightText : appConfig.copyrightText;
     return translations[language][key] || translations.en[key] || key;
   };
 

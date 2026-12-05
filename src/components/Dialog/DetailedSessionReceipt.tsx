@@ -1,3 +1,4 @@
+import { AppLogo } from "../../config/appConfig";
 import React, { useEffect, useState } from "react";
 import Button from "../ui/Button";
 import Dialog, { DialogHeader, DialogTitle, DialogDescription } from "../ui/Dialog";
@@ -19,7 +20,7 @@ export default function DetailedSessionReceipt({
   session,
   onCheckout,
 }: DetailedSessionReceiptProps) {
-  const { language, isRtl } = useLanguage();
+  const { language, isRtl, t } = useLanguage();
   const isAr = language === "ar";
   const [orders, setOrders] = useState<SessionOrder[]>([]);
   const [snackDialogOpen, setSnackDialogOpen] = useState(false);
@@ -138,13 +139,13 @@ export default function DetailedSessionReceipt({
             {/* Top Logo & Date/Time Header - PRINT ONLY (Hidden on screen dialog view) */}
             <div className="hidden print:block text-center border-b border-dashed border-slate-300 pb-3 mb-4">
               <div className="mx-auto w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-black mb-1.5 print:flex print:items-center print:justify-center">
-                <Gamepad2 className="w-7 h-7 text-black" style={{ stroke: "#000000", fill: "none" }} />
+                <AppLogo className="h-10 w-10 grid place-items-center" iconClassName="w-7 h-7 text-black" />
               </div>
               <h2 className="text-xl font-black tracking-tight text-black">
-                {isAr ? "بلايستيشن هب" : "PLAYSTATION HUB"}
+                {t("appName")}
               </h2>
               <p className="text-xs text-slate-700 font-semibold mt-0.5">
-                {isAr ? "مركز ألعاب بلايستيشن وكافيه" : "Gaming Lounge & Coffee Net"}
+                {t("appSub")}
               </p>
               <div className="mt-2 flex items-center justify-center gap-3 text-xs text-slate-800 font-medium print:flex print:items-center print:justify-center">
                 <span> {printDateStr}</span>

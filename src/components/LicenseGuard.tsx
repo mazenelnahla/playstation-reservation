@@ -1,3 +1,4 @@
+import { useLanguage } from "../context/LanguageContext";
 import React, { useCallback, useEffect, useState } from "react";
 import { KeyRound, Copy, Check, ShieldAlert, Sparkles, X } from "lucide-react";
 
@@ -17,6 +18,7 @@ export interface LicenseStatus {
 }
 
 export function LicenseGuard({ children }: { children: React.ReactNode }) {
+  const { t } = useLanguage();
   const [status, setStatus] = useState<LicenseStatus | null>(null);
   const [licenseKey, setLicenseKey] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<"Weekly" | "Monthly" | "Yearly">("Monthly");
@@ -155,7 +157,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
             <p className="text-xs leading-relaxed text-stone-600">
               {isExpired
                 ? "Sorry, the licence expired. Contact support for a new licence."
-                : "Enter your subscription license key to unlock PlayStation Lounge Manager."}
+                : `Enter your subscription license key to unlock ${t("appName")}.`}
             </p>
           </div>
         </div>
@@ -208,7 +210,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
               rows={2}
               value={licenseKey}
               onChange={(e) => setLicenseKey(e.target.value)}
-              placeholder="PS1.eyJrIjoi..."
+              placeholder="PS2..."
               className="w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm font-mono text-stone-900 placeholder-stone-400 focus:outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 transition-all"
             />
           </div>

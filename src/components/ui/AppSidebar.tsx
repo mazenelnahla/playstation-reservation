@@ -1,3 +1,4 @@
+import { AppLogo } from "../../config/appConfig";
 import React, { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -168,9 +169,9 @@ export function AppSidebar({
             >
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
-                  <Gamepad2 className="h-5 w-5 text-[var(--shell-text)]" />
+                  <AppLogo className="h-5 w-5 shrink-0" iconClassName="h-5 w-5 text-[var(--shell-text)]" />
                   <span className="font-semibold text-sm">
-                    {isAr ? "بلايستيشن لاونج" : "PlayStation Lounge"}
+                    {t("appName")}
                   </span>
                 </div>
                 <button

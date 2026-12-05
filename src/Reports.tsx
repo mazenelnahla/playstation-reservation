@@ -1,16 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { isValid } from "date-fns";
 import {
   Calendar,
   CalendarRange,
-  ChevronDown,
-  ChevronUp,
   Clock,
-  DollarSign,
   Gamepad2,
-  Layers,
-  Receipt,
+  MessageCircle,
   Search as SearchIcon,
   Trash2,
   User,
@@ -45,27 +41,39 @@ function parsePrice(priceStr: string | number | undefined): number {
   return isNaN(val) ? 0 : val;
 }
 
+function getSessionDate(raw: string | undefined): string {
+  const value = raw?.trim();
+  if (!value) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(value)) return value.slice(0, 10);
+  const date = new Date(value);
+  return isValid(date) ? date.toISOString().slice(0, 10) : "";
+}
+
+function getStartDate(record: RecordItem): string {
+  return getSessionDate(record.startTime || record.Date_in);
+}
+
+function getEndDate(record: RecordItem): string {
+  return getSessionDate(record.endTime || record.Date_out);
+}
+
 export default function Reports() {
   const { t, language } = useLanguage();
   const isAr = language === "ar";
 
   const [records, setRecords] = useState<RecordItem[]>([]);
   const [maintenanceLogs, setMaintenanceLogs] = useState<MaintenanceLog[]>([]);
-  const [loading, setLoading] = useState(true);
 
   // Shared filter controls
   const currentMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
   const [selectedMonth, setSelectedMonth] = useState<string>(currentMonth);
-  const [dateField, setDateField] = useState<"Date_out" | "Date_in">("Date_out");
 
   // Search & table state
   const [query, setQuery] = useState("");
+  const [showTodayOnly, setShowTodayOnly] = useState(false);
   const [showMissingOut, setShowMissingOut] = useState(false);
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
-
-  // Breakdown UI state
-  const [expandedDay, setExpandedDay] = useState<string | null>(null);
 
   // Dialog states
   const [receiptRecord, setReceiptRecord] = useState<RecordItem | null>(null);
@@ -79,39 +87,12 @@ export default function Reports() {
       setMaintenanceLogs(mLogs || []);
     } catch (err) {
       console.error("Failed to load reports data:", err);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     refreshData();
   }, [refreshData]);
-
-  const getRecordDateString = useCallback(
-    (record: RecordItem): string => {
-      const raw = dateField === "Date_out" ? record.Date_out : record.Date_in;
-      if (!raw) return "";
-      const trimmed = raw.trim();
-      if (trimmed.match(/^\d{4}-\d{2}-\d{2}/)) {
-        return trimmed.substring(0, 10);
-      }
-      const d = new Date(trimmed);
-      if (isValid(d)) {
-        return d.toISOString().substring(0, 10);
-      }
-      return trimmed;
-    },
-    [dateField],
-  );
-
-  const getRecordMonthString = useCallback(
-    (record: RecordItem): string => {
-      const dateStr = getRecordDateString(record);
-      return dateStr && dateStr.length >= 7 ? dateStr.substring(0, 7) : "";
-    },
-    [getRecordDateString],
-  );
 
   const todayStr = useMemo(() => {
     const now = new Date();
@@ -122,21 +103,23 @@ export default function Reports() {
   const availableMonths = useMemo(() => {
     const monthsSet = new Set<string>([currentMonth]);
     records.forEach((r) => {
-      const m = getRecordMonthString(r);
-      if (m && m.length === 7) monthsSet.add(m);
+      const startMonth = getStartDate(r).slice(0, 7);
+      const endMonth = getEndDate(r).slice(0, 7);
+      if (startMonth) monthsSet.add(startMonth);
+      if (endMonth) monthsSet.add(endMonth);
     });
     return Array.from(monthsSet).sort().reverse();
-  }, [records, currentMonth, getRecordMonthString]);
+  }, [records, currentMonth]);
 
   // Scope records by selectedMonth ("ALL" means all records)
   const periodRecords = useMemo(() => {
     if (selectedMonth === "ALL") return records;
-    return records.filter((r) => getRecordMonthString(r) === selectedMonth);
-  }, [records, selectedMonth, getRecordMonthString]);
+    return records.filter((r) => getEndDate(r).slice(0, 7) === selectedMonth);
+  }, [records, selectedMonth]);
 
   const todayRecords = useMemo(
-    () => records.filter((r) => getRecordDateString(r) === todayStr),
-    [records, todayStr, getRecordDateString],
+    () => records.filter((r) => getEndDate(r) === todayStr),
+    [records, todayStr],
   );
 
   // Revenues & Maintenance Expenses
@@ -147,10 +130,6 @@ export default function Reports() {
   const periodGross = useMemo(
     () => periodRecords.reduce((acc, r) => acc + parsePrice(r.MaintinancePrice), 0),
     [periodRecords],
-  );
-  const allTimeGross = useMemo(
-    () => records.reduce((acc, r) => acc + parsePrice(r.MaintinancePrice), 0),
-    [records],
   );
 
   const todayExpense = useMemo(
@@ -171,22 +150,22 @@ export default function Reports() {
         .reduce((acc, m) => acc + (m.cost || 0), 0),
     [maintenanceLogs, selectedMonth],
   );
-  const allTimeExpense = useMemo(
-    () => maintenanceLogs.reduce((acc, m) => acc + (m.cost || 0), 0),
-    [maintenanceLogs],
-  );
 
   const netToday = todayGross - todayExpense;
   const netPeriod = periodGross - periodExpense;
-  const netAllTime = allTimeGross - allTimeExpense;
 
-  // Filtered rows for the History table (respects selectedMonth + search + showMissingOut)
+  // Today overrides the month for History while the toggle is active.
   const filteredRecords = useMemo(() => {
-    const arr = periodRecords
+    const arr = records
+      .filter((r) => {
+        const startDate = getStartDate(r);
+        if (showTodayOnly) return startDate === todayStr;
+        return selectedMonth === "ALL" || startDate.slice(0, 7) === selectedMonth;
+      })
       .filter((r) =>
         showMissingOut ? !r.Date_out || r.Date_out.toString().trim() === "" : true,
       )
-      .filter((r) => includesAllFields(r, query))
+      .filter((r) => includesAllFields(r, query, isAr))
       .slice();
 
     arr.sort((a, b) => {
@@ -197,29 +176,13 @@ export default function Reports() {
       return db - da;
     });
     return arr;
-  }, [periodRecords, showMissingOut, query]);
-
-  // Daily breakdown for selected period
-  const dailyHistory = useMemo(() => {
-    const map = new Map<string, { date: string; total: number; count: number; items: RecordItem[] }>();
-    periodRecords.forEach((r) => {
-      const day = getRecordDateString(r);
-      if (!day) return;
-      const price = parsePrice(r.MaintinancePrice);
-      if (!map.has(day)) map.set(day, { date: day, total: 0, count: 0, items: [] });
-      const entry = map.get(day)!;
-      entry.total += price;
-      entry.count += 1;
-      entry.items.push(r);
-    });
-    return Array.from(map.values()).sort((a, b) => b.date.localeCompare(a.date));
-  }, [periodRecords, getRecordDateString]);
+  }, [records, selectedMonth, showTodayOnly, todayStr, showMissingOut, query, isAr]);
 
   // Staff / technician breakdown
   const techBreakdown = useMemo(() => {
     const map = new Map<string, { name: string; total: number; count: number }>();
     periodRecords.forEach((r) => {
-      const tech = r.DoneBy?.trim() || "Unassigned";
+      const tech = getShiftStaff(r) || "Unassigned";
       const price = parsePrice(r.MaintinancePrice);
       if (!map.has(tech)) map.set(tech, { name: tech, total: 0, count: 0 });
       const entry = map.get(tech)!;
@@ -260,9 +223,11 @@ export default function Reports() {
           <div className="flex items-center gap-2 bg-slate-800/80 light:bg-transparent px-3 py-1.5 rounded-xl border border-white/10 light:border-slate-300">
             <CalendarRange className="w-4 h-4 text-slate-400 light:text-slate-600" />
             <select
+              aria-label={isAr ? "تصفية حسب الشهر" : "Filter by month"}
               value={selectedMonth}
               onChange={(e) => {
                 setSelectedMonth(e.target.value);
+                setShowTodayOnly(false);
                 setPage(0);
               }}
               className="app-shell-bare-input bg-transparent text-white light:text-slate-900 text-xs sm:text-sm font-semibold border-none outline-none cursor-pointer focus:ring-0"
@@ -277,11 +242,24 @@ export default function Reports() {
               ))}
             </select>
           </div>
+          <Button
+            type="button"
+            size="mini"
+            variant={showTodayOnly ? "primary" : "outline"}
+            aria-pressed={showTodayOnly}
+            onClick={() => {
+              setShowTodayOnly((value) => !value);
+              setPage(0);
+            }}
+          >
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            {isAr ? "اليوم" : "Today"}
+          </Button>
         </div>
       </div>
 
-      {/* Row 1: 3 Financial KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* Financial KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {/* Today */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -353,251 +331,96 @@ export default function Reports() {
           </div>
         </motion.div>
 
-        {/* All-Time */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.08 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-white/15 light:border-slate-300 p-5"
-        >
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-purple-400 light:text-purple-700 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5" /> {t("allTimeNetProfit")}
-            </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 light:bg-purple-100 text-purple-300 light:text-purple-800">
-              {t("overall")}
-            </span>
-          </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {netAllTime.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-          </div>
-          <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
-            <div className="flex justify-between">
-              <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {allTimeGross.toFixed(2)}</span>
-            </div>
-            {allTimeExpense > 0 && (
-              <div className="flex justify-between text-red-400 light:text-red-600">
-                <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {allTimeExpense.toFixed(2)}</span>
-              </div>
-            )}
-            <div className="flex justify-between text-purple-300 light:text-purple-700 font-semibold">
-              <span>{t("totalLoggedSessions")}</span>
-              <span>{records.length} {t("sessionsCount")}</span>
-            </div>
-          </div>
-        </motion.div>
+        <section className="min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-5 light:border-slate-300 light:bg-white md:col-span-2 xl:col-span-1">
+          <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400 light:text-indigo-700">
+            <User className="h-3.5 w-3.5" aria-hidden="true" />
+            {t("techProfitTitle")}
+          </h2>
+          <p className="mt-1 text-[11px] text-slate-400 light:text-slate-600">
+            {t("revenueContribPerTech")}
+          </p>
+
+          {techBreakdown.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-400 light:text-slate-600">
+              {t("noTechDataMonth")}
+            </p>
+          ) : (
+            <ol className="mt-2 max-h-44 divide-y divide-white/10 overflow-y-auto shell-scroll border-t border-white/10 light:divide-slate-200 light:border-slate-200">
+              {techBreakdown.map((tech, idx) => {
+                const percent = periodGross > 0 ? (tech.total / periodGross) * 100 : 0;
+                return (
+                  <li key={tech.name} className="flex min-w-0 items-center gap-2 py-1 pe-1 text-xs">
+                    <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-400 light:text-slate-600">
+                      #{idx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-white light:text-slate-900" title={tech.name}>
+                        {tech.name}
+                      </span>
+                      <span className="block text-[10px] leading-tight text-slate-400 light:text-slate-600">
+                        {tech.count} {t("sessionsCount")} · {percent.toFixed(1)}%
+                      </span>
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-indigo-400 light:text-indigo-700">
+                      EGP {tech.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
       </div>
 
-      {/* Row 2: Main Analytical Split — History Table (2/3) + Financial Breakdowns (1/3) */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
-        {/* Left 2 Columns: Full Searchable Session History */}
-        <div className="xl:col-span-2 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
-            <div className="relative flex-1 max-w-sm">
-              <Input
-                className="w-full h-10 text-sm pl-9"
-                placeholder={t("searchPlaceholder")}
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(0);
-                }}
-              />
-              <SearchIcon className="w-4 h-4 absolute left-3 top-3 text-slate-400 pointer-events-none" />
-            </div>
-
-            <div className="flex items-center gap-3 flex-wrap">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMissingOut((s) => !s);
-                  setPage(0);
-                }}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
-                  showMissingOut
-                    ? "bg-amber-500 text-slate-950 border-amber-400"
-                    : "bg-slate-800/80 light:bg-slate-100 text-slate-200 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700/80"
-                }`}
-              >
-                <Gamepad2 className="h-4 w-4" />
-                <span>{t("underMaintenance")}</span>
-              </button>
-
-              <span className="text-xs font-semibold text-slate-400 light:text-slate-600">
-                {t("showingRecords")}{" "}
-                <span className="text-white light:text-slate-900 font-bold">{filteredRecords.length}</span>{" "}
-                {t("records")}
-              </span>
-            </div>
+      {/* Session History */}
+      <div className="min-w-0 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
+          <div className="relative flex-1 max-w-sm">
+            <Input
+              className="w-full h-10 text-sm pl-9"
+              placeholder={t("searchPlaceholder")}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(0);
+              }}
+            />
+            <SearchIcon className="w-4 h-4 absolute left-3 top-3 text-slate-400 pointer-events-none" />
           </div>
 
-          <PrintTable
-            filtered={filteredRecords}
-            page={page}
-            setPage={setPage}
-            PAGE_SIZE={PAGE_SIZE}
-            handleDeleteRecord={setConfirmDelete}
-            onRowClick={setReceiptRecord}
-          />
-        </div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setShowMissingOut((s) => !s);
+                setPage(0);
+              }}
+              className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
+                showMissingOut
+                  ? "bg-amber-500 text-slate-950 border-amber-400"
+                  : "bg-slate-800/80 light:bg-slate-100 text-slate-200 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700/80"
+              }`}
+            >
+              <Gamepad2 className="h-4 w-4" />
+              <span>{t("underMaintenance")}</span>
+            </button>
 
-        {/* Right 1 Column: Daily Profit Log + Staff Contribution */}
-        <div className="space-y-5">
-          {/* Daily Profit Breakdown */}
-          <div className="rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-5 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 light:border-slate-200 pb-3">
-              <div>
-                <h2 className="text-base font-bold text-white light:text-slate-900 flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-slate-400 light:text-slate-600" />
-                  <span>{t("dailyProfitHistory")}</span>
-                </h2>
-                <p className="text-[11px] text-slate-400 light:text-slate-500">
-                  {dailyHistory.length} {t("activeDays")}
-                </p>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="py-8 text-center text-xs text-slate-400">{t("loadingProfitHistory")}</div>
-            ) : dailyHistory.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500">{t("noProfitRecordsMonth")}</div>
-            ) : (
-              <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 shell-scroll">
-                {dailyHistory.map((dayGroup) => {
-                  const isToday = dayGroup.date === todayStr;
-                  const isExpanded = expandedDay === dayGroup.date;
-
-                  return (
-                    <div
-                      key={dayGroup.date}
-                      className={`border rounded-xl overflow-hidden transition-all ${
-                        isToday
-                          ? "border-slate-500/40 light:border-slate-300 bg-slate-950/20 light:bg-slate-50"
-                          : "border-white/10 light:border-slate-200 bg-slate-800/40 light:bg-slate-50"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setExpandedDay(isExpanded ? null : dayGroup.date)}
-                        className="w-full p-3 flex items-center justify-between text-left"
-                      >
-                        <div>
-                          <div className="text-xs font-semibold text-white light:text-slate-900 flex items-center gap-1.5">
-                            <span>{dayGroup.date}</span>
-                            {isToday && (
-                              <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase bg-indigo-600 text-white rounded-full">
-                                {t("todayTag")}
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[11px] text-slate-400 light:text-slate-500">
-                            {dayGroup.count} {t("sessionsCount")}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-slate-400 light:text-slate-700">
-                            EGP {dayGroup.total.toFixed(0)}
-                          </span>
-                          {isExpanded ? (
-                            <ChevronUp className="w-4 h-4 text-slate-400" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4 text-slate-400" />
-                          )}
-                        </div>
-                      </button>
-
-                      <AnimatePresence>
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: "auto", opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            className="border-t border-white/10 light:border-slate-200 bg-slate-900/60 light:bg-white px-3 py-2 space-y-1.5"
-                          >
-                            {dayGroup.items.map((item) => (
-                              <button
-                                key={item.id}
-                                type="button"
-                                onClick={() => setReceiptRecord(item)}
-                                className="w-full flex items-center justify-between text-[11px] py-1 px-1.5 rounded-lg hover:bg-white/5 light:hover:bg-slate-100 transition-colors"
-                              >
-                                <span className="truncate text-slate-200 light:text-slate-800 font-medium">
-                                  {item.CustomerName || "—"} · {item.ModelName || item.Device_Type || "PS"}
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 shrink-0 font-bold text-slate-400 light:text-slate-700">
-                                  <span>EGP {parsePrice(item.MaintinancePrice).toFixed(0)}</span>
-                                  <Receipt className="w-3 h-3" />
-                                </span>
-                              </button>
-                            ))}
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Staff / Technician Breakdown */}
-          <div className="rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-5 space-y-4">
-            <div className="border-b border-white/10 light:border-slate-200 pb-3">
-              <h2 className="text-base font-bold text-white light:text-slate-900 flex items-center gap-2">
-                <User className="w-4 h-4 text-slate-400 light:text-slate-600" />
-                <span>{t("techProfitTitle")}</span>
-              </h2>
-              <p className="text-[11px] text-slate-400 light:text-slate-500">
-                {t("revenueContribPerTech")}
-              </p>
-            </div>
-
-            {techBreakdown.length === 0 ? (
-              <div className="py-6 text-center text-xs text-slate-500">{t("noTechDataMonth")}</div>
-            ) : (
-              <div className="space-y-3">
-                {techBreakdown.map((tech, idx) => {
-                  const percent = periodGross > 0 ? (tech.total / periodGross) * 100 : 0;
-                  return (
-                    <div
-                      key={tech.name}
-                      className="p-3 rounded-xl bg-slate-800/40 light:bg-slate-50 border border-white/5 light:border-slate-200"
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-indigo-500/20 light:bg-indigo-100 text-indigo-300 light:text-indigo-700 text-[10px] font-bold flex items-center justify-center">
-                            #{idx + 1}
-                          </span>
-                          <span className="text-xs font-semibold text-white light:text-slate-900">
-                            {tech.name}
-                          </span>
-                        </div>
-                        <span className="text-xs font-bold text-indigo-400 light:text-indigo-600">
-                          EGP {tech.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      </div>
-
-                      <div className="w-full bg-slate-700/50 light:bg-slate-200 h-1.5 rounded-full overflow-hidden my-1.5">
-                        <div
-                          className="bg-gradient-to-r from-indigo-500 to-violet-500 h-full rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min(100, Math.max(0, percent))}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 light:text-slate-500">
-                        <span>{tech.count} {t("sessionsCount")}</span>
-                        <span>{percent.toFixed(1)}%</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <span className="text-xs font-semibold text-slate-400 light:text-slate-600">
+              {t("showingRecords")}{" "}
+              <span className="text-white light:text-slate-900 font-bold">{filteredRecords.length}</span>{" "}
+              {t("records")}
+            </span>
           </div>
         </div>
+
+        <PrintTable
+          filtered={filteredRecords}
+          page={page}
+          setPage={setPage}
+          PAGE_SIZE={PAGE_SIZE}
+          handleDeleteRecord={setConfirmDelete}
+          onRowClick={setReceiptRecord}
+        />
       </div>
 
       {/* Shared Dialogs */}
@@ -652,10 +475,43 @@ function normalize(val: unknown): string {
   if (val instanceof Date) return val.toISOString();
   return JSON.stringify(val);
 }
-export function includesAllFields(item: RecordItem, q: string) {
+function getShiftStaff(record: RecordItem) {
+  return record.staffMember?.trim() || record.DoneBy?.trim() || "";
+}
+
+function getCustomerPhone(record: RecordItem) {
+  return String(record.customerPhone || record.CustomerPhoneNumber || "").trim();
+}
+
+function getEgyptianMobile(phone: string) {
+  const compact = phone.replace(/[\s().-]/g, "");
+  const match = /^(?:(?:\+20|0020|20)0?|0)?(1\d{9})$/.exec(compact);
+  return match ? `+20${match[1]}` : "";
+}
+
+function getHistoryNotes(record: RecordItem, isAr: boolean) {
+  const sessionNotes = record.sessionNotes || record.issue || "";
+  const notes = record.notes || record.Notes || "";
+  const sessionText = isAr && sessionNotes === "Gaming Session" ? "جلسة لعب" : sessionNotes;
+  const extraText = isAr
+    ? notes.replace(/^Overdue by (\d+) mins\. Penalty: (\d+) EGP\./, "تأخير $1 دقيقة. الغرامة: $2 ج.م.")
+    : notes;
+  return [sessionText, extraText].filter(Boolean).join(" · ");
+}
+
+export function includesAllFields(item: RecordItem, q: string, isAr = false) {
   const needle = q.trim().toLowerCase();
   if (!needle) return true;
-  const blob = FIELD_ORDER.map((k) => normalize(item[k]))
+  const blob = [
+    ...FIELD_ORDER.map((k) => normalize(item[k])),
+    item.customerName,
+    getShiftStaff(item),
+    getCustomerPhone(item),
+    getEgyptianMobile(getCustomerPhone(item)),
+    item.sessionNotes,
+    item.notes,
+    getHistoryNotes(item, isAr),
+  ]
     .join(" | ")
     .toLowerCase();
   return blob.includes(needle);
@@ -706,7 +562,7 @@ export function PrintTable({
   handleDeleteRecord,
   onRowClick,
 }: PrintTableProps) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const columns: DataGridColumn<RecordItem>[] = useMemo(
     () => [
@@ -727,10 +583,8 @@ export function PrintTable({
       },
       {
         key: "dateIn",
-        header: t("colDateIn"),
-        headerLabel: t("colDateIn"),
-        minWidth: 135,
-        flex: 1.15,
+        header: language === "ar" ? "البدء" : "Start",
+        width: "110px",
         accessor: (r) => r.Date_in || "",
         render: (r) => {
           const { date, time } = formatCompactDateTime(r.Date_in);
@@ -750,21 +604,62 @@ export function PrintTable({
       },
       {
         key: "customer",
-        header: t("colCustomerName"),
-        headerLabel: t("colCustomerName"),
+        header: language === "ar" ? "العميل" : "Customer",
         minWidth: 140,
         flex: 1.25,
-        accessor: (r) => r.CustomerName || "",
+        accessor: (r) => r.customerName || r.CustomerName || "",
         render: (r) => (
           <span className="font-semibold text-white light:text-slate-900 truncate block">
-            {r.CustomerName || "—"}
+            {r.customerName || r.CustomerName || "—"}
           </span>
         ),
       },
       {
+        key: "customerPhone",
+        header: language === "ar" ? "الهاتف" : "Phone",
+        minWidth: 168,
+        accessor: (r) => getEgyptianMobile(getCustomerPhone(r)) || getCustomerPhone(r),
+        render: (r) => {
+          const savedPhone = getCustomerPhone(r);
+          const phone = getEgyptianMobile(savedPhone);
+          const label = language === "ar" ? "فتح واتساب" : "Open WhatsApp";
+          return (
+            <div className="flex flex-col items-start gap-1">
+              <span dir="ltr" className="whitespace-nowrap tabular-nums">
+                {phone || savedPhone || "—"}
+              </span>
+              <div className="no-print max-w-full" onClick={(event) => event.stopPropagation()}>
+                {phone ? (
+                  <Button asChild size="mini" variant="success" className="h-auto min-h-8 max-w-full gap-1 whitespace-normal px-2 py-1 text-start leading-tight">
+                    <a className="primary" href={`https://wa.me/${phone.slice(1)}`} target="_blank" rel="noopener noreferrer">
+                      <MessageCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+                    </a>
+                  </Button>
+                ) : (
+                  <span className="text-xs text-[var(--shell-text-muted)]">
+                    {language === "ar" ? "رقم غير متاح لواتساب" : "No WhatsApp number"}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        key: "customerNotes",
+        header: language === "ar" ? "الملاحظات" : "Notes",
+        minWidth: 180,
+        accessor: (r) => getHistoryNotes(r, language === "ar"),
+        render: (r) => (
+          <div className="whitespace-normal break-words text-xs">
+            {getHistoryNotes(r, language === "ar") || "—"}
+          </div>
+        ),
+      },
+      {
         key: "station",
-        header: t("colVendor"),
-        headerLabel: t("colVendor"),
+        header: language === "ar" ? "الجهاز" : "Device",
         minWidth: 120,
         flex: 1,
         accessor: (r) => r.VendorName || "",
@@ -775,9 +670,18 @@ export function PrintTable({
         ),
       },
       {
+        key: "shiftStaff",
+        header: language === "ar" ? "موظف الوردية" : "Shift Staff",
+        minWidth: 120,
+        accessor: getShiftStaff,
+        render: (r) => {
+          const staff = getShiftStaff(r);
+          return <span className="block truncate" title={staff}>{staff || "—"}</span>;
+        },
+      },
+      {
         key: "total",
-        header: t("colCost"),
-        headerLabel: t("colCost"),
+        header: language === "ar" ? "الإجمالي" : "Total",
         minWidth: 110,
         flex: 0.9,
         accessor: (r) => parsePrice(r.MaintinancePrice),
@@ -793,10 +697,8 @@ export function PrintTable({
       },
       {
         key: "dateOut",
-        header: t("colDateOut"),
-        headerLabel: t("colDateOut"),
-        minWidth: 140,
-        flex: 1.15,
+        header: language === "ar" ? "الانتهاء" : "End",
+        width: "104px",
         accessor: (r) => r.Date_out || "",
         filterOptions: [
           { value: "all", label: "All" },
@@ -819,7 +721,7 @@ export function PrintTable({
           if (isMissingDateOut) {
             return (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                Active Session
+                {language === "ar" ? "نشطة" : "Active"}
               </span>
             );
           }
@@ -867,7 +769,7 @@ export function PrintTable({
         ),
       },
     ],
-    [t, handleDeleteRecord]
+    [t, language, handleDeleteRecord]
   );
 
   return (
@@ -879,6 +781,8 @@ export function PrintTable({
       onPageChange={setPage}
       defaultPageSize={PAGE_SIZE}
       searchable={false}
+      cardsOnSmallScreens
+      defaultDensity="compact"
       onRowClick={onRowClick}
       printId="print-area"
       printHeader={(rows) => {

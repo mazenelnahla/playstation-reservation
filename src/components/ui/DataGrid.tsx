@@ -64,6 +64,7 @@ export interface DataGridProps<T> {
   printId?: string;
   printHeader?: (filteredRows: T[]) => React.ReactNode;
   onFilteredDataChange?: (rows: T[]) => void;
+  cardsOnSmallScreens?: boolean;
 }
 
 export function DataGrid<T>({
@@ -86,6 +87,7 @@ export function DataGrid<T>({
   printId,
   printHeader,
   onFilteredDataChange,
+  cardsOnSmallScreens = false,
 }: DataGridProps<T>) {
   const { isRtl: isAr } = useLanguage();
   const direction = isAr ? "rtl" : "ltr";
@@ -356,7 +358,11 @@ export function DataGrid<T>({
       <div
         id={printId}
         ref={gridViewportRef}
-        className="data-grid-viewport max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)] shell-scroll print:max-h-none print:overflow-visible print:border-0"
+        className={`data-grid-viewport shell-scroll print:max-h-none print:overflow-visible print:border-0 ${
+          cardsOnSmallScreens
+            ? "lg:max-h-[calc(100dvh-260px)] lg:overflow-auto lg:border lg:border-[var(--data-grid-border)] lg:bg-[var(--shell-elevated)]"
+            : "max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)]"
+        }`}
         style={{
           WebkitPrintColorAdjust: "exact",
           printColorAdjust: "exact",
@@ -366,14 +372,18 @@ export function DataGrid<T>({
 
         <div
           role="grid"
-          style={{ minWidth: `${minGridWidth}px` }}
-          className="w-full print:!min-w-0"
+          style={{ "--table-min-width": `${minGridWidth}px` } as React.CSSProperties}
+          className={`w-full print:!min-w-0 ${
+            cardsOnSmallScreens ? "lg:min-w-[var(--table-min-width)]" : "min-w-[var(--table-min-width)]"
+          }`}
         >
           {/* Sticky Column Header Row */}
           <div
             role="row"
             style={{ gridTemplateColumns }}
-            className="sticky top-0 z-20 grid items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none"
+            className={`sticky top-0 z-20 items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none ${
+              cardsOnSmallScreens ? "hidden lg:grid print:!grid" : "grid"
+            }`}
           >
             {visibleColumns.map((col) => {
               const isSorted = sortCol === col.key;
@@ -591,7 +601,12 @@ export function DataGrid<T>({
           </div>
 
           {/* DataGrid Body Rows */}
-          <div role="rowgroup" className="divide-y divide-[var(--data-grid-border)]">
+          <div
+            role="rowgroup"
+            className={cardsOnSmallScreens
+              ? "space-y-3 lg:space-y-0 lg:divide-y lg:divide-[var(--data-grid-border)] print:!space-y-0"
+              : "divide-y divide-[var(--data-grid-border)]"}
+          >
             {loading ? (
               <div className="px-4 py-12 text-center text-sm text-[var(--shell-text-muted)]">
                 {loadingMessage || (isAr ? "جاري التحميل..." : "Loading records...")}
@@ -611,9 +626,13 @@ export function DataGrid<T>({
                   <div
                     key={rowKey(row, idx)}
                     role="row"
-                    style={{ gridTemplateColumns }}
+                    style={{ "--table-columns": gridTemplateColumns } as React.CSSProperties}
                     onClick={() => onRowClick?.(row)}
                     className={`grid items-stretch transition-colors ${
+                      cardsOnSmallScreens
+                        ? "grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-[var(--data-grid-border)] p-3 lg:gap-0 lg:rounded-none lg:border-0 lg:p-0 lg:[grid-template-columns:var(--table-columns)] print:!gap-0 print:!border-0 print:!p-0 print:![grid-template-columns:var(--table-columns)]"
+                        : "[grid-template-columns:var(--table-columns)]"
+                    } ${
                       onRowClick ? "cursor-pointer" : ""
                     } ${
                       extraClass ||
@@ -624,10 +643,16 @@ export function DataGrid<T>({
                       <div
                         key={col.key}
                         role="gridcell"
-                        className={`flex items-center min-w-0 border-e border-[var(--data-grid-border)] last:border-e-0 ${cellPadding} ${getAlignClasses(
-                          col.align
-                        )} ${col.noPrint ? "no-print" : ""}`}
+                        className={`min-w-0 ${cardsOnSmallScreens
+                          ? "max-lg:px-0 max-lg:py-0 lg:flex lg:items-center lg:border-e lg:border-[var(--data-grid-border)] lg:last:border-e-0 print:!flex print:items-center"
+                          : "flex items-center border-e border-[var(--data-grid-border)] last:border-e-0"
+                        } ${cellPadding} ${getAlignClasses(col.align)} ${col.noPrint ? "no-print" : ""}`}
                       >
+                        {cardsOnSmallScreens && (
+                          <div className="mb-1 text-xs font-medium text-[var(--shell-text-muted)] lg:hidden print:!hidden">
+                            {col.headerLabel ?? col.header}
+                          </div>
+                        )}
                         <div className="min-w-0 max-w-full truncate">
                           {col.render(row, idx)}
                         </div>

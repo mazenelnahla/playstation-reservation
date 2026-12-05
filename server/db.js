@@ -1,14 +1,10 @@
 import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
-import { fileURLToPath } from "url";
+import { dataDir } from "./utils/dataDirectory.js";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from "uuid";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const dataDir = path.join(__dirname, "../data");
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
@@ -30,7 +26,7 @@ export function checkIsDbInitialized() {
   return isDbInitialized && fs.existsSync(dbPath);
 }
 
-export async function initializeDatabase() {
+export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
   const database = getDb();
 
   database.exec(`
@@ -42,6 +38,13 @@ export async function initializeDatabase() {
       isAdmin INTEGER DEFAULT 0,
       createdAt TEXT NOT NULL,
       updatedAt TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS venueSettings (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      nameEn TEXT NOT NULL,
+      nameAr TEXT NOT NULL,
+      icon BLOB
     );
 
     CREATE TABLE IF NOT EXISTS sessions (
@@ -153,7 +156,7 @@ export async function initializeDatabase() {
 
   try {
     const count = database.prepare("SELECT COUNT(*) as count FROM users").get();
-    if (count.count === 0) {
+    if (seedDefaultAdmin && count.count === 0) {
       const defaultPassword = await bcrypt.hash("123456", 10);
       const adminId = uuidv4();
       const now = new Date().toISOString();
@@ -178,8 +181,4 @@ export async function initializeDatabase() {
   }
 
   isDbInitialized = true;
-}
-
-if (isDbInitialized) {
-  initializeDatabase();
 }
