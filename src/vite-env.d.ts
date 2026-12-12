@@ -7,6 +7,6 @@ declare module "*.css" {
 
 interface Window {
   desktopAlerts?: {
-    notify: (title: string, body: string) => void;
+    notify: (title: string, body: string, sound: boolean) => void;
   };
 }

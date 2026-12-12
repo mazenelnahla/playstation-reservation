@@ -52,6 +52,7 @@ export async function createRecord(record: Omit<SessionRecord, 'id'>): Promise<S
     });
     const newSession = await res.json();
     cache = null;
+    if (res.ok) window.dispatchEvent(new Event("sessions-changed"));
     return newSession;
   } catch (err) {
     console.error("[storage.createRecord] Failed:", err);
@@ -67,6 +68,7 @@ export async function updateRecord(id: number, data: Partial<SessionRecord>): Pr
       body: JSON.stringify(data),
     });
     cache = null;
+    if (res.ok) window.dispatchEvent(new Event("sessions-changed"));
     return res.ok;
   } catch (err) {
     console.error("[storage.updateRecord] Failed:", err);
@@ -78,6 +80,7 @@ export async function deleteRecord(id: number): Promise<boolean> {
   try {
     const res = await fetch(`${API_URL}/sessions/${id}`, { method: 'DELETE' });
     cache = null;
+    if (res.ok) window.dispatchEvent(new Event("sessions-changed"));
     return res.ok;
   } catch (err) {
     console.error("[storage.deleteRecord] Failed:", err);

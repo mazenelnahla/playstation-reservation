@@ -13,7 +13,7 @@ function getAudioContext(): AudioContext | null {
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
-  if (!sharedAudioCtx) {
+  if (!sharedAudioCtx || sharedAudioCtx.state === "closed") {
     sharedAudioCtx = new AudioCtx();
   }
   return sharedAudioCtx;
@@ -28,6 +28,7 @@ export function isAlertsEnabled(): boolean {
 export function setAlertsEnabledStorage(enabled: boolean): void {
   localStorage.setItem(ALERTS_STORAGE_KEY, String(enabled));
   window.dispatchEvent(new Event(ALERTS_CHANGED_EVENT));
+  if (enabled) void playSessionAlertSound("warning");
 }
 
 function subscribeToAlertSounds(onChange: () => void): () => void {
@@ -47,9 +48,12 @@ export function useAlertSoundsEnabled(): boolean {
 }
 
 export function unlockNotificationAudio(): void {
-  const ctx = getAudioContext();
-  if (ctx && ctx.state === "suspended") {
-    void ctx.resume().catch(() => {});
+  if (!isAlertsEnabled() || sharedAudioCtx?.state === "running") return;
+  try {
+    const ctx = getAudioContext();
+    if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
+  } catch {
+    // Native notifications can still provide sound without Web Audio.
   }
 }
 
@@ -58,10 +62,11 @@ export async function playSessionAlertSound(type: SessionAlertSound): Promise<vo
     const ctx = getAudioContext();
     if (!ctx) return;
 
-    if (ctx.state === "suspended") {
+    if (ctx.state !== "running") {
       await ctx.resume();
     }
 
+    if (!isAlertsEnabled()) return;
     const base = ctx.currentTime + 0.01;
     const pulses = type === "warning"
       ? [
@@ -85,6 +90,7 @@ export async function playSessionAlertSound(type: SessionAlertSound): Promise<vo
 
       gainNode.gain.setValueAtTime(0.0001, startTime);
       gainNode.gain.exponentialRampToValueAtTime(note.gain, startTime + 0.015);
+      gainNode.gain.setValueAtTime(note.gain, startTime + 0.07);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, startTime + note.duration);
 
       osc.connect(gainNode);
@@ -130,66 +136,32 @@ export function sendBrowserRequestNotification(options: {
   title: string;
   body: string;
   onClick?: () => void;
-}): void {
-  if (typeof window === "undefined") return;
+  allowSound: boolean;
+}): boolean {
+  if (typeof window === "undefined") return false;
+  // Use one native sound per batch when the app cannot play its own chime.
+  const nativeSound = options.allowSound && isAlertsEnabled() && sharedAudioCtx?.state !== "running";
   if (window.desktopAlerts) {
-    window.desktopAlerts.notify(options.title, options.body);
-    return;
+    window.desktopAlerts.notify(options.title, options.body, nativeSound);
+    return nativeSound;
   }
-  if (!("Notification" in window)) return;
-  if (Notification.permission !== "granted") return;
+  if (!("Notification" in window)) return false;
+  if (Notification.permission !== "granted") return false;
 
-  const uniqueTag = `bowling-new-request-${Date.now()}`;
-
-  // Prefer Service Worker showNotification (works on installed mobile & desktop PWAs with OS sound)
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.ready
-      .then((registration) => {
-        const swOptions: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
-          body: options.body,
-          icon: "/icons/icon-192.png",
-          badge: "/icons/icon-192.png",
-          tag: uniqueTag,
-          silent: false,
-          renotify: true,
-          vibrate: [200, 100, 200],
-          data: { url: "/requests" },
-        };
-        return registration.showNotification(options.title, swOptions);
-      })
-      .catch(() => {
-        try {
-          const notification = new Notification(options.title, {
-            body: options.body,
-            icon: "/icons/icon-192.png",
-            tag: uniqueTag,
-            silent: false,
-          });
-          notification.onclick = () => {
-            window.focus();
-            options.onClick?.();
-            notification.close();
-          };
-        } catch {
-          // Ignore notification errors in restricted contexts
-        }
-      });
-    return;
-  }
-
+  const settings = { body: options.body, icon: "/favicon.png", silent: !nativeSound };
   try {
-    const notification = new Notification(options.title, {
-      body: options.body,
-      icon: "/icons/icon-192.png",
-      tag: uniqueTag,
-      silent: false,
-    });
+    const notification = new Notification(options.title, settings);
     notification.onclick = () => {
       window.focus();
       options.onClick?.();
       notification.close();
     };
+    return nativeSound;
   } catch {
-    // Ignore notification errors in restricted contexts
+    // Mobile browsers may only support notifications through a registered worker.
+    void navigator.serviceWorker?.getRegistration()
+      .then((registration) => registration?.showNotification(options.title, { ...settings, silent: true }))
+      .catch(() => {});
+    return false;
   }
 }

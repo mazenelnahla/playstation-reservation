@@ -2,7 +2,6 @@ import React, { useState, ReactNode, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { HeaderNavbar, MobileBottomNavbar, ActiveAlertItem } from "./ui/NavigationBars";
 import { AppSidebar } from "./ui/AppSidebar";
-import { CommandPalette } from "./ui/CommandPalette";
 import { AppShellProvider, useAppShell } from "../context/AppShellContext";
 import { useLanguage } from "../context/LanguageContext";
 import {
@@ -20,7 +19,6 @@ import {
   setThemePreference,
   subscribeThemeUpdates,
 } from "../lib/theme";
-import type { LicenseStatus } from "./LicenseGuard";
 
 interface LayoutProps {
   children: ReactNode;
@@ -28,13 +26,11 @@ interface LayoutProps {
 
 function AppShellLayoutInner({ children }: LayoutProps) {
   const navigate = useNavigate();
-  const { isRtl } = useLanguage();
+  const { isRtl, formatDigits } = useLanguage();
   const {
     sidebarOpen,
     setSidebarOpen,
     toggleSidebar,
-    commandOpen,
-    setCommandOpen,
   } = useAppShell();
 
   const [username, setUsername] = useState("");
@@ -43,7 +39,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     () => localStorage.getItem("avatarColor") || "emerald"
   );
   const [activeSessionsCount, setActiveSessionsCount] = useState(0);
-  const [license, setLicense] = useState<LicenseStatus | null>(null);
   const alertsEnabled = useAlertSoundsEnabled();
   const [activeAlerts, setActiveAlerts] = useState<ActiveAlertItem[]>([]);
   const alertedSessionsRef = useRef<Set<string>>(new Set());
@@ -85,90 +80,87 @@ function AppShellLayoutInner({ children }: LayoutProps) {
 
   useEffect(() => {
     const unlock = () => unlockNotificationAudio();
-    window.addEventListener("pointerdown", unlock, { once: true });
-    window.addEventListener("keydown", unlock, { once: true });
+    window.addEventListener("click", unlock, true);
+    window.addEventListener("keydown", unlock, true);
     return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
+      window.removeEventListener("click", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
     };
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const fetchShellStatus = async () => {
+    let controller: AbortController | undefined;
+    let sessions: import("../DataHandle/storage").SessionRecord[] = [];
+
+    const updateAlerts = () => {
+      const now = Date.now();
+      const alerts: ActiveAlertItem[] = [];
+      const currentKeys = new Set<string>();
+      let nativeSound = false;
+      let sound: ActiveAlertItem["type"] | undefined;
+      for (const session of sessions) {
+        const start = Date.parse(session.startTime || session.Date_in || "");
+        const hours = Number(session.gameType || session.ModelName);
+        const remaining = start + hours * 3600000 - now;
+        if (!Number.isFinite(remaining) || hours <= 0 || remaining > 300000) continue;
+        const stationName = session.stationName || session.VendorName || (isRtl ? "جهاز" : "Station");
+        const customerName = session.customerName || session.CustomerName || (isRtl ? "ضيف" : "Guest");
+        const details = { id: session.id, stationName, customerName };
+        const minutes = Math.ceil(remaining / 60000);
+        const alert: ActiveAlertItem = remaining <= 0
+          ? { ...details, type: "overdue" }
+          : { ...details, type: "warning", remainingMinutes: minutes };
+        alerts.push(alert);
+        const key = `${session.id}-${start}-${hours}-${alert.type}`;
+        currentKeys.add(key);
+        if (alertedSessionsRef.current.has(key)) continue;
+        if (sound !== "overdue") sound = alert.type;
+        const message = alert.type === "overdue"
+          ? (isRtl ? "انتهى الوقت" : "Time up")
+          : (isRtl ? `الوقت المتبقي بالدقائق: ${formatDigits(minutes)}` : `${minutes} min left`);
+        const sounded = sendBrowserRequestNotification({
+          title: stationName,
+          body: `${customerName} · ${message}`,
+          allowSound: !nativeSound,
+        });
+        if (sounded) nativeSound = true;
+      }
+      alertedSessionsRef.current = currentKeys;
+      if (sound && !nativeSound && isAlertsEnabled()) void playSessionAlertSound(sound);
+      const priority = (alert: ActiveAlertItem) => alert.type === "overdue" ? 0 : alert.remainingMinutes;
+      setActiveAlerts(alerts.sort((a, b) => priority(a) - priority(b)));
+    };
+
+    const refresh = async () => {
+      controller?.abort();
+      controller = new AbortController();
+      const { signal } = controller;
       try {
-        const [sessionsRes, licRes] = await Promise.all([
-          fetch("/api/sessions"),
-          fetch("/api/license/status"),
-        ]);
-
-        const sessions = sessionsRes.ok ? await sessionsRes.json() : [];
-        const license: LicenseStatus | null = licRes.ok
-          ? await licRes.json()
-          : null;
-
-        if (!active) return;
-
-        const activeList = Array.isArray(sessions)
-          ? sessions.filter((s: any) => !s.endTime && !s.Date_out)
-          : [];
-        // Check for sessions <= 5 min remaining or overdue
-        const currentAlerts: ActiveAlertItem[] = [];
-        const now = Date.now();
-        for (const s of activeList) {
-          const startStr = s.startTime || s.Date_in;
-          const bookedHours = Number(s.gameType || s.ModelName || 0);
-          if (!startStr || !bookedHours) continue;
-          const endMs = new Date(startStr).getTime() + bookedHours * 3600 * 1000;
-          const remainingMs = endMs - now;
-          const stationName = s.stationName || s.VendorName || "Station";
-          const customerName = s.customerName || s.CustomerName || "Guest";
-
-          if (remainingMs <= 0) {
-            currentAlerts.push({ id: s.id, stationName, customerName, type: "overdue" });
-            if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-overdue`)) {
-              alertedSessionsRef.current.add(`${s.id}-overdue`);
-              void playSessionAlertSound("overdue");
-              sendBrowserRequestNotification({
-                title: `${stationName} Time Up!`,
-                body: `${customerName}'s session has exceeded booked time.`,
-              });
-            }
-          } else if (remainingMs <= 5 * 60 * 1000) {
-            currentAlerts.push({
-              id: s.id,
-              stationName,
-              customerName,
-              type: "warning",
-              remainingMinutes: Math.ceil(remainingMs / 60000),
-            });
-            if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-warn`)) {
-              alertedSessionsRef.current.add(`${s.id}-warn`);
-              void playSessionAlertSound("warning");
-              sendBrowserRequestNotification({
-                title: `${stationName} Ending Soon`,
-                body: `${customerName} has less than 5 minutes remaining.`,
-              });
-            }
-          }
-        }
-        const priority = (alert: ActiveAlertItem) => alert.type === "overdue" ? 0 : alert.remainingMinutes;
-        setActiveAlerts(currentAlerts.sort((a, b) => priority(a) - priority(b)));
-
-        setActiveSessionsCount(activeList.length);
-        setLicense(license);
+        const response = await fetch("/api/sessions", { signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (signal.aborted || !Array.isArray(data)) return;
+        sessions = data.filter((s) => !s.endTime && !s.Date_out);
+        setActiveSessionsCount(sessions.length);
+        updateAlerts();
       } catch {
-        // ignore background poll errors
+        // Retain the last successful snapshot while offline.
       }
     };
 
-    fetchShellStatus();
-    const interval = setInterval(fetchShellStatus, 10000);
+    void refresh();
+    const poll = window.setInterval(refresh, 10000);
+    const clock = window.setInterval(() => {
+      if (sessions.length) updateAlerts();
+    }, 1000);
+    window.addEventListener("sessions-changed", refresh);
     return () => {
-      active = false;
-      clearInterval(interval);
+      controller?.abort();
+      window.clearInterval(poll);
+      window.clearInterval(clock);
+      window.removeEventListener("sessions-changed", refresh);
     };
-  }, []);
+  }, [isRtl, formatDigits]);
 
   const handleLogout = async () => {
     const sessionId = localStorage.getItem("sessionId");
@@ -199,8 +191,10 @@ function AppShellLayoutInner({ children }: LayoutProps) {
       <HeaderNavbar
         sidebarOpen={sidebarOpen}
         onToggleSidebar={toggleSidebar}
-        onToggleCommand={() => setCommandOpen((open) => !open)}
-        commandOpen={commandOpen}
+        isAdmin={isAdmin}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onLogout={handleLogout}
         themePreference={themePreference}
         onSelectTheme={setThemePreference}
         username={username}
@@ -210,25 +204,16 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         activeAlerts={activeAlerts}
       />
 
-      <div dir="ltr" className="flex flex-1 min-h-0 flex-col lg:flex-row gap-0 lg:gap-[10px] lg:px-[10px] lg:pb-[10px]">
+      <div className="flex flex-1 min-h-0 flex-col lg:flex-row gap-0 lg:gap-[10px] lg:px-[10px] lg:pb-[10px]">
         <AppSidebar
           open={sidebarOpen}
           onCloseMobile={() => setSidebarOpen(false)}
           isAdmin={isAdmin}
           activeSessionsCount={activeSessionsCount}
-          license={license}
           onLogout={handleLogout}
         />
 
         <main dir={isRtl ? "rtl" : "ltr"} className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6">
-          <CommandPalette
-            open={commandOpen}
-            onClose={() => setCommandOpen(false)}
-            isAdmin={isAdmin}
-            theme={theme}
-            toggleTheme={toggleTheme}
-            toggleSidebar={toggleSidebar}
-          />
           {children}
         </main>
       </div>

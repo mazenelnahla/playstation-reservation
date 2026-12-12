@@ -15,9 +15,14 @@ let isDbInitialized = fs.existsSync(dbPath);
 
 console.log(`Database location: ${dbPath} (Exists: ${isDbInitialized})`);
 
+export function normalizeLogin(value) {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
 export function getDb() {
   if (!db) {
     db = new Database(dbPath);
+    db.function("normalize_login", { deterministic: true }, normalizeLogin);
   }
   return db;
 }
@@ -153,6 +158,16 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
   } catch (e) {
     console.warn("Migration warning:", e);
   }
+
+  // Keep exact logins for legacy accounts that would otherwise collide.
+  database.exec(`
+    UPDATE users SET email = normalize_login(email)
+    WHERE email <> normalize_login(email)
+      AND normalize_login(email) IN (
+        SELECT normalize_login(email) FROM users
+        GROUP BY normalize_login(email) HAVING COUNT(*) = 1
+      )
+  `);
 
   try {
     const count = database.prepare("SELECT COUNT(*) as count FROM users").get();

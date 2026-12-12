@@ -34,7 +34,7 @@ export default function EditSessionDialog({
   onClose,
   onSave,
 }: EditSessionDialogProps) {
-  const { t } = useLanguage();
+  const { t, isRtl } = useLanguage();
   if (!editing) return null;
 
   const isAdmin = localStorage.getItem("isAdmin") === "true";
@@ -198,7 +198,7 @@ export default function EditSessionDialog({
           <div className="grid gap-1">
             <Label htmlFor="edit_MaintinancePrice" className="text-xs font-semibold text-slate-400 flex items-center gap-1">
               <DollarSign className="w-3.5 h-3.5" />
-              <span>Total Price / Cost (EGP)</span>
+              <span>{isRtl ? "إجمالي التكلفة (ج.م)" : "Total Price / Cost (EGP)"}</span>
             </Label>
             <Input
               id="edit_MaintinancePrice"

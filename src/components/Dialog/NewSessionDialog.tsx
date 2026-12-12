@@ -28,7 +28,7 @@ export default function NewSessionDialog({
   onOpenChange,
   onSuccess,
 }: NewSessionDialogProps) {
-  const { t, language, formatDigits } = useLanguage();
+  const { t, language, formatDigits, formatWholeNumber } = useLanguage();
   const isAr = language === "ar";
   const [formKey, setFormKey] = useState(0);
   const [vendorNames, setVendorNames] = useState<Station[]>([]);
@@ -210,7 +210,7 @@ export default function NewSessionDialog({
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-400">
                   {isAr ? "اختر الجهاز والمدة وبيانات العميل. السعر:" : "Select station, booked hours, and customer info. Rate:"}{" "}
-                  <strong className="text-slate-400">{formatDigits(currentRate)} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
+                  <strong className="text-slate-400">{formatWholeNumber(currentRate)} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
                 </DialogDescription>
               </div>
               <button
@@ -279,7 +279,7 @@ export default function NewSessionDialog({
                         disabled={isStationDisabled}
                         className={isStationDisabled ? "text-slate-500 bg-slate-900" : ""}
                       >
-                        {st} ({formatDigits(hourlyRates[st] || 30)} EGP/hr){" "}
+                        {st} ({formatWholeNumber(hourlyRates[st] || 30)} {isAr ? "ج.م/ساعة" : "EGP/hr"}){" "}
                         {isStationDisabled ? " [All Devices in Use / Unavailable]" : ""}
                       </option>
                     );
@@ -339,7 +339,7 @@ export default function NewSessionDialog({
                 >
                   {[1, 2, 3, 4, 5, 0.5].map((hours) => (
                     <option key={hours} value={hours}>
-                      {formatDigits(hours)} {isAr ? "ساعة" : hours <= 1 ? "Hour" : "Hours"} ({formatDigits(currentRate * hours)} {isAr ? "ج.م" : "EGP"})
+                      {formatDigits(hours)} {isAr ? "ساعة" : hours <= 1 ? "Hour" : "Hours"} ({formatWholeNumber(currentRate * hours)} {isAr ? "ج.م" : "EGP"})
                     </option>
                   ))}
                 </select>

@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
-import { getDb } from "../db.js";
+import { getDb, normalizeLogin } from "../db.js";
 
 export function getVenue() {
   return getDb().prepare("SELECT nameEn, nameAr, icon FROM venueSettings WHERE id = 1").get();
@@ -56,14 +56,14 @@ export function createSetupRouter(onVenueConfigured) {
       if (getVenue()) return "Setup is already complete.";
       if (!hasAdmin()) {
         if (!passwordHash) return "Enter administrator credentials.";
-        const login = username.trim();
-        if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(login)) {
+        const login = normalizeLogin(username);
+        if (db.prepare("SELECT 1 FROM users WHERE normalize_login(email) = ?").get(login)) {
           return "That username is already in use.";
         }
         const now = new Date().toISOString();
         db.prepare(
           "INSERT INTO users (id, email, name, password, isAdmin, createdAt, updatedAt) VALUES (?, ?, ?, ?, 1, ?, ?)"
-        ).run(randomUUID(), login, login, passwordHash, now, now);
+        ).run(randomUUID(), login, username.trim(), passwordHash, now, now);
       }
 
       db.prepare("INSERT INTO venueSettings (id, nameEn, nameAr, icon) VALUES (1, ?, ?, ?)")

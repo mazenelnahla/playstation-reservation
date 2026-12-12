@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from "react";
-import { User, Mail, Lock, Check, CheckCircle, AlertCircle, Save, Palette, Volume2 } from "lucide-react";
+import { User, Mail, Lock, Check, CheckCircle, AlertCircle, Save, Palette, Type, Volume2 } from "lucide-react";
 import Button from "./components/ui/Button";
 import Input from "./components/ui/Input";
 import Label from "./components/ui/Label";
 import { useLanguage } from "./context/LanguageContext";
 import { AVATAR_COLORS, getAvatarColorClass } from "./lib/avatarColors";
+import {
+  applyFontScale,
+  DEFAULT_FONT_SCALE,
+  getStoredFontScale,
+  MAX_FONT_SCALE,
+  MIN_FONT_SCALE,
+} from "./lib/fontScale";
 import { setAlertsEnabledStorage, useAlertSoundsEnabled } from "./lib/requestNotifier";
 
 export default function Profile() {
-  const { language, setLanguage, t, useHindiDigits, setUseHindiDigits } = useLanguage();
+  const { language, setLanguage, t, useHindiDigits, setUseHindiDigits, formatDigits } = useLanguage();
 
   const isArabic = language === "ar";
   const alertsEnabled = useAlertSoundsEnabled();
@@ -21,6 +28,7 @@ export default function Profile() {
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
   const [avatarColor, setAvatarColor] = useState(initialColor);
+  const [fontScale, setFontScale] = useState(getStoredFontScale);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -57,7 +65,7 @@ export default function Profile() {
     try {
       const payload: { name: string; email: string; isAdmin: boolean; password?: string } = {
         name,
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         isAdmin,
       };
       if (password) {
@@ -78,7 +86,7 @@ export default function Profile() {
 
       // Update local storage
       localStorage.setItem("username", name);
-      localStorage.setItem("email", email.trim());
+      localStorage.setItem("email", payload.email);
       localStorage.setItem("avatarColor", avatarColor);
 
       // Dispatch custom event to update navbar/sidebar immediately
@@ -100,7 +108,7 @@ export default function Profile() {
   const preferenceClass = "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-[var(--shell-border)] px-2 text-sm font-medium hover:bg-[var(--shell-hover)] aria-pressed:border-[var(--shell-active-accent)] aria-pressed:bg-[var(--shell-active-bg)] aria-pressed:text-[var(--shell-active-text)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--shell-active-accent)]";
 
   return (
-    <div className="profile-settings mx-auto w-full max-w-6xl space-y-5">
+    <div className="profile-settings w-full space-y-5">
       <div className="border-b app-shell-divider pb-4">
         <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{t("profileTitle")}</h1>
         <p className="mt-1 text-sm text-[var(--shell-text-muted)]">{t("profileSub")}</p>
@@ -110,7 +118,7 @@ export default function Profile() {
         <div className={`${cardClass} space-y-5`}>
           <div className="flex min-w-0 items-center gap-3">
             <div className={`avatar-circle flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold ${getAvatarColorClass(avatarColor)}`}>
-              <span className="user-avatar-letter text-white">{name.trim().charAt(0).toUpperCase() || "U"}</span>
+              <span className="user-avatar-letter">{name.trim().charAt(0).toUpperCase() || "U"}</span>
             </div>
             <div className="min-w-0">
               <p className="break-words font-semibold">{name.trim() || t("profile")}</p>
@@ -135,7 +143,7 @@ export default function Profile() {
                   className={`${preferenceClass} h-11 w-11`}
                 >
                   <span className={`flex h-6 w-6 items-center justify-center rounded-full ${color.bgClass}`}>
-                    {avatarColor === color.id && <Check className="h-4 w-4 text-white" aria-hidden="true" />}
+                    {avatarColor === color.id && <Check className="user-avatar-letter h-4 w-4" aria-hidden="true" />}
                   </span>
                 </button>
               ))}
@@ -165,6 +173,42 @@ export default function Profile() {
               </label>
             )}
           </fieldset>
+
+          <section aria-labelledby="profile-font-heading" className="border-t app-shell-divider pt-4">
+            <h2 id="profile-font-heading" className="text-sm font-semibold">
+              <label htmlFor="profile-font-scale" className="flex items-center gap-2">
+                <Type className="h-4 w-4 shrink-0 text-[var(--shell-active-text)]" aria-hidden="true" />
+                {isArabic ? "حجم خط الواجهة" : "Display Font Size"}
+              </label>
+            </h2>
+            <div className="mt-2 flex items-center gap-3">
+              <input
+                id="profile-font-scale"
+                type="range"
+                min={MIN_FONT_SCALE}
+                max={MAX_FONT_SCALE}
+                step={5}
+                value={fontScale}
+                aria-valuetext={`${formatDigits(fontScale)}%`}
+                onChange={(event) => setFontScale(applyFontScale(Number(event.target.value)))}
+                className="min-w-0 flex-1 accent-[var(--shell-active-accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--shell-active-accent)]"
+              />
+              <bdi className="shrink-0 text-sm font-semibold tabular-nums">{formatDigits(fontScale)}%</bdi>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[95, DEFAULT_FONT_SCALE, 110, 120].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  aria-pressed={fontScale === preset}
+                  onClick={() => setFontScale(applyFontScale(preset))}
+                  className={`${preferenceClass} flex-1 basis-14 tabular-nums`}
+                >
+                  <bdi>{formatDigits(preset)}%</bdi>
+                </button>
+              ))}
+            </div>
+          </section>
 
           <section aria-labelledby="profile-sounds-heading" className="border-t app-shell-divider pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">

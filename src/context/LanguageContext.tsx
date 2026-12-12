@@ -1,6 +1,6 @@
 import { toArabicIndicDigits } from "../lib/digits";
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
-import { appConfig } from "../config/appConfig";
+import { appConfig, applyVenueBranding } from "../config/appConfig";
 
 export type Language = "en" | "ar";
 
@@ -147,6 +147,7 @@ export const translations = {
     colStationDevice: "Station / Device",
     colStatus: "Status",
     colRepairIssue: "Repair Issue / Notes",
+    currencyUnit: "EGP",
     colCostEgp: "Cost (EGP)",
     colLoggedDate: "Logged Date",
     downForMaint: "Down for Maintenance",
@@ -375,7 +376,8 @@ export const translations = {
     colStationDevice: "الجهاز / الغرفة",
     colStatus: "الحالة",
     colRepairIssue: "سبب العطل / الملاحظات",
-    colCostEgp: "التكلفة (جنيه)",
+    currencyUnit: "ج.م",
+    colCostEgp: "التكلفة (ج.م)",
     colLoggedDate: "تاريخ التسجيل",
     downForMaint: "تحت الصيانة والمعاينة",
     fixedReady: "تم الإصلاح وجاهز للعب",
@@ -475,8 +477,12 @@ export const translations = {
 
 export type TranslationKey = keyof typeof translations.en;
 
+const wholeNumbers = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
 interface LanguageContextType {
+  formatWholeNumber: (value: number) => string;
   language: Language;
+  updateAppNames: (names: { nameEn: string; nameAr: string }) => void;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
   t: (key: TranslationKey) => string;
@@ -489,6 +495,13 @@ interface LanguageContextType {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const [names, setNames] = useState(() => ({
+    nameEn: appConfig.appName, nameAr: appConfig.appNameAr || appConfig.appName,
+  }));
+  const updateAppNames: LanguageContextType["updateAppNames"] = (next) => {
+    applyVenueBranding({ ...next, logoUrl: appConfig.logoUrl });
+    setNames(next);
+  };
   const [language, setLanguageState] = useState<Language>(() => getSavedLanguage() ?? "en");
 
   const [useHindiDigits, setUseHindiDigits] = useState(
@@ -499,6 +512,11 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     return language === "ar" && useHindiDigits ? toArabicIndicDigits(text) : text;
   }, [language, useHindiDigits]);
 
+  const formatWholeNumber = useCallback(
+    (value: number) => formatDigits(wholeNumbers.format(value)),
+    [formatDigits]
+  );
+
   useEffect(() => {
     localStorage.setItem("useHindiDigits", String(useHindiDigits));
   }, [useHindiDigits]);
@@ -506,8 +524,8 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   useEffect(() => {
     localStorage.setItem("language", language);
     applyDocumentLanguage(language);
-    document.title = language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
-  }, [language]);
+    document.title = language === "ar" ? names.nameAr : names.nameEn;
+  }, [language, names]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
@@ -518,7 +536,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const t = (key: TranslationKey): string => {
-    if (key === "appName") return language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
+    if (key === "appName") return language === "ar" ? names.nameAr : names.nameEn;
     if (key === "footerCopyright") return language === "ar" ? appConfig.copyrightTextAr || appConfig.copyrightText : appConfig.copyrightText;
     return formatDigits(translations[language][key] || translations.en[key] || key);
   };
@@ -526,7 +544,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const isRtl = language === "ar";
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, isRtl, useHindiDigits, setUseHindiDigits, formatDigits }}>
+    <LanguageContext.Provider value={{ language, updateAppNames, setLanguage, toggleLanguage, t, isRtl, useHindiDigits, setUseHindiDigits, formatDigits, formatWholeNumber }}>
       {children}
     </LanguageContext.Provider>
   );

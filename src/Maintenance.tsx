@@ -9,8 +9,6 @@ import {
   DollarSign,
   Trash2,
   Pencil,
-  Search,
-  Filter,
   Flame,
   X,
   Save,
@@ -37,13 +35,12 @@ import { loadVendorName, VendorName } from "./DataHandle/VendorName";
 import { useLanguage } from "./context/LanguageContext";
 
 export default function Maintenance() {
-  const { t, formatDigits } = useLanguage();
+  const { t, isRtl, formatDigits, formatWholeNumber } = useLanguage();
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [vendorList, setVendorList] = useState<VendorName[]>([]);
   const [inUseDevices, setInUseDevices] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "Under Maintenance" | "Repaired / Fixed">("ALL");
 
   // Modal State
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -169,10 +166,9 @@ export default function Maintenance() {
       const matchSearch =
         log.deviceName.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (log.description || "").toLowerCase().includes(searchQuery.toLowerCase());
-      const matchStatus = statusFilter === "ALL" || log.status === statusFilter;
-      return matchSearch && matchStatus;
+      return matchSearch;
     });
-  }, [logs, searchQuery, statusFilter]);
+  }, [logs, searchQuery]);
 
   // Statistics
   const activeDownCount = useMemo(() => {
@@ -250,7 +246,7 @@ export default function Maintenance() {
             </span>
           </div>
           <div className="text-2xl font-bold text-red-400 tracking-tight my-1 tabular-nums">
-            EGP {formatDigits(totalExpense.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+            {t("currencyUnit")} {formatWholeNumber(totalExpense)}
           </div>
           <p className="text-xs text-[var(--staff-muted)]">Automatically subtracted from Gross Profit</p>
         </motion.div>
@@ -277,64 +273,16 @@ export default function Maintenance() {
         </motion.div>
       </div>
 
-      {/* Filters & Search */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900/60 light:bg-white p-4 rounded-xl border border-white/10 light:border-slate-300 shadow-sm">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400 light:text-slate-500" />
-          <input
-            type="text"
-            placeholder={t("searchMaintPlaceholder")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-800/80 light:bg-slate-50 border border-white/10 light:border-slate-300 rounded-xl text-xs text-white light:text-slate-900 placeholder-slate-400 light:placeholder-slate-500 focus:outline-none focus:border-amber-500"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <Filter className="w-4 h-4 text-slate-400 light:text-slate-500" />
-          <button
-            onClick={() => setStatusFilter("ALL")}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-              statusFilter === "ALL"
-                ? "bg-amber-500 text-slate-950 border-amber-400"
-                : "bg-slate-800 light:bg-slate-100 text-slate-300 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700 light:hover:bg-slate-200"
-            }`}
-          >
-            {t("filterAll")} ({formatDigits(logs.length)})
-          </button>
-
-          <button
-            onClick={() => setStatusFilter("Under Maintenance")}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-              statusFilter === "Under Maintenance"
-                ? "bg-amber-500 text-slate-950 border-amber-400"
-                : "bg-slate-800 light:bg-amber-50 text-amber-400 light:text-amber-800 border-white/10 light:border-amber-300 hover:bg-slate-700 light:hover:bg-amber-100"
-            }`}
-          >
-             {t("filterDown")} ({formatDigits(activeDownCount)})
-          </button>
-
-          <button
-            onClick={() => setStatusFilter("Repaired / Fixed")}
-            className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-all ${
-              statusFilter === "Repaired / Fixed"
-                ? "bg-indigo-600 text-white border-indigo-500"
-                : "bg-slate-800 light:bg-slate-50 text-slate-400 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700 light:hover:bg-slate-100"
-            }`}
-          >
-             {t("filterFixed")} ({formatDigits(repairedCount)})
-          </button>
-        </div>
-      </div>
-
       {/* Maintenance Records DataGrid */}
       <DataGrid<MaintenanceLog>
         data={filteredLogs}
+        bulkDelete={{ remove: (log) => deleteMaintenanceLog(log.id), refresh: loadData }}
         rowKey={(log) => log.id}
         loading={loading}
         loadingMessage={t("loadingMaintLogs")}
         emptyMessage={t("noMaintLogs")}
-        searchable={false}
+        searchPlaceholder={t("searchMaintPlaceholder")}
+        externalSearch={{ value: searchQuery, onChange: setSearchQuery }}
         defaultPageSize={15}
         columns={[
           {
@@ -365,6 +313,16 @@ export default function Maintenance() {
             minWidth: 165,
             flex: 1.1,
             accessor: (log) => log.status || "",
+            filterOptions: [
+              { value: "all", label: `${t("filterAll")} (${formatDigits(logs.length)})` },
+              { value: "Under Maintenance", label: `${t("filterDown")} (${formatDigits(activeDownCount)})` },
+              { value: "Repaired / Fixed", label: `${t("filterFixed")} (${formatDigits(repairedCount)})` },
+            ],
+            filterFn: (log, text, option) => {
+              const label = log.status === "Under Maintenance" ? t("downForMaint") : t("fixedReady");
+              return (option === "all" || option === log.status) &&
+                `${log.status} ${label}`.toLowerCase().includes(text.toLowerCase());
+            },
             render: (log) => {
               const isDown = log.status === "Under Maintenance";
               return (
@@ -415,7 +373,7 @@ export default function Maintenance() {
             accessor: (log) => Number(log.cost || 0),
             render: (log) => (
               <span className="font-extrabold text-red-400 tabular-nums whitespace-nowrap">
-                - EGP {formatDigits(Number(log.cost || 0).toFixed(2))}
+                - {t("currencyUnit")} {formatWholeNumber(Number(log.cost || 0))}
               </span>
             ),
           },
@@ -534,7 +492,7 @@ export default function Maintenance() {
 
           {/* Cost */}
           <div className="space-y-1">
-            <Label className="text-slate-200 text-xs font-semibold">Repair / Maintenance Cost (EGP)</Label>
+            <Label className="text-slate-200 text-xs font-semibold">{isRtl ? "تكلفة الإصلاح والصيانة (ج.م)" : "Repair / Maintenance Cost (EGP)"}</Label>
             <Input
               type="number"
               step="0.5"

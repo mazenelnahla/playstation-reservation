@@ -102,7 +102,7 @@ export default function UsersManagement() {
       const method = editingUser ? "PUT" : "POST";
       const body: Record<string, any> = {
         name: name.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         isAdmin,
       };
       if (password.trim()) body.password = password.trim();
@@ -190,6 +190,11 @@ export default function UsersManagement() {
 
       <DataGrid<StaffUser>
         data={users}
+        bulkDelete={{
+          canDelete: (user) => currentUserId > 0 && user.id !== currentUserId,
+          remove: async (user) => (await fetch(`/api/users/${user.id}`, { method: "DELETE" })).ok,
+          refresh: fetchUsers,
+        }}
         rowKey={(u) => u.id}
         loading={loading}
         loadingMessage={isAr ? "جاري التحميل..." : "Loading staff..."}

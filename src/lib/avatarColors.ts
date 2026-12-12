@@ -1,6 +1,6 @@
 export const AVATAR_COLORS = [
   { id: "blue", label: "Blue", bgClass: "bg-blue-600" },
-  { id: "emerald", label: "Emerald", bgClass: "bg-slate-600" },
+  { id: "emerald", label: "Emerald", bgClass: "bg-emerald-700" },
   { id: "purple", label: "Purple", bgClass: "bg-purple-600" },
   { id: "amber", label: "Amber", bgClass: "bg-amber-600" },
   { id: "rose", label: "Rose", bgClass: "bg-rose-600" },

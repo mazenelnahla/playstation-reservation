@@ -1,4 +1,6 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import DeleteDialog from "../Dialog/DeleteDialog";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +11,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { toWesternDigits } from "../../lib/digits";
+import { cn } from "../../lib/utils";
 
 export type DataGridAlign = "start" | "center" | "end";
 export type DataGridDensity = "compact" | "standard" | "comfortable";
@@ -57,6 +60,7 @@ export interface DataGridProps<T> {
   pageSizeOptions?: number[];
   /** Show top quick-search input inside DataGrid toolbar */
   searchable?: boolean;
+  externalSearch?: { value: string; onChange: (value: string) => void };
   searchPlaceholder?: string;
   defaultDensity?: DataGridDensity;
   toolbarActions?: React.ReactNode;
@@ -64,7 +68,15 @@ export interface DataGridProps<T> {
   printId?: string;
   printHeader?: (filteredRows: T[]) => React.ReactNode;
   onFilteredDataChange?: (rows: T[]) => void;
+  bulkDelete?: {
+    remove: (row: T) => Promise<boolean>;
+    refresh: () => Promise<void>;
+    canDelete?: (row: T) => boolean;
+  };
   cardsOnSmallScreens?: boolean;
+  className?: string;
+  viewportClassName?: string;
+  viewportLabel?: string;
 }
 
 export function DataGrid<T>({
@@ -81,19 +93,26 @@ export function DataGrid<T>({
   defaultPageSize = 15,
   pageSizeOptions = [10, 15, 25, 50, 100],
   searchable = true,
+  externalSearch,
   searchPlaceholder,
   defaultDensity = "standard",
   toolbarActions,
   printId,
   printHeader,
   onFilteredDataChange,
+  bulkDelete,
   cardsOnSmallScreens = false,
+  className,
+  viewportClassName,
+  viewportLabel,
 }: DataGridProps<T>) {
-  const { isRtl: isAr } = useLanguage();
+  const { isRtl: isAr, formatDigits } = useLanguage();
   const direction = isAr ? "rtl" : "ltr";
 
   const density = defaultDensity;
-  const [quickSearch, setQuickSearch] = useState("");
+  const [quickSearch, setInternalSearch] = useState("");
+  const searchValue = externalSearch?.value ?? quickSearch;
+  const setQuickSearch = externalSearch?.onChange ?? setInternalSearch;
   const [sortCol, setSortCol] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [colFilters, setColFilters] = useState<Record<string, string>>({});
@@ -115,10 +134,6 @@ export function DataGrid<T>({
     openColMenu?.trigger.focus({ preventScroll: true });
     setOpenColMenu(null);
   };
-
-  useEffect(() => {
-    if (openColMenu) colMenuRef.current?.querySelector("input")?.focus();
-  }, [openColMenu]);
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenCols[c.key]),
@@ -200,6 +215,58 @@ export function DataGrid<T>({
     onFilteredDataChange?.(processedRows);
   }, [processedRows, onFilteredDataChange]);
 
+  const [selected, setSelected] = useState<Set<string | number>>(new Set());
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMessage, setDeleteMessage] = useState("");
+  const eligible = bulkDelete ? processedRows.flatMap((row, index) =>
+    bulkDelete.canDelete && !bulkDelete.canDelete(row) ? [] : [{ row, key: rowKey(row, index) }]
+  ) : [];
+  const checked = eligible.filter(({ key }) => selected.has(key));
+  const allChecked = checked.length > 0 && checked.length === eligible.length;
+
+  useEffect(() => {
+    setSelected(new Set());
+  }, [quickSearch, colFilters, colOptionFilters, data]);
+
+  const [pendingDelete, setPendingDelete] = useState<{ targets: typeof eligible; question: string } | null>(null);
+
+  const requestDelete = (all: boolean) => {
+    if (!bulkDelete || deleting) return;
+    const targets = all ? eligible : checked;
+    const count = formatDigits(targets.length);
+    const question = isAr
+      ? `حذف ${all ? "كل السجلات المطابقة" : "السجلات المحددة"} (${count})؟ لا يمكن التراجع عن الحذف.`
+      : `Delete ${all ? "all matching" : "selected"} records (${count})? This cannot be undone.`;
+    if (targets.length) setPendingDelete({ targets, question });
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || !bulkDelete || deleting) return;
+    const { targets } = pendingDelete;
+    setDeleting(true);
+    setDeleteMessage("");
+    let failed = 0;
+    try {
+      for (const { row } of targets) {
+        try {
+          if (!await bulkDelete.remove(row)) failed++;
+        } catch {
+          failed++;
+        }
+      }
+      setSelected(new Set());
+      await bulkDelete.refresh();
+      const removed = formatDigits(targets.length - failed);
+      const failures = formatDigits(failed);
+      setDeleteMessage(isAr
+        ? `تم حذف ${removed}` + (failed ? `، تعذر حذف ${failures}` : "")
+        : `Deleted ${removed}` + (failed ? ` · Failed to delete ${failures}` : ""));
+    } finally {
+      setPendingDelete(null);
+      setDeleting(false);
+    }
+  };
+
   const activeFilterCount = useMemo(() => {
     let count = quickSearch.trim() ? 1 : 0;
     for (const col of columns) {
@@ -236,7 +303,51 @@ export function DataGrid<T>({
     return "justify-start text-start";
   };
 
+  const tracks = bulkDelete ? `44px ${gridTemplateColumns}` : gridTemplateColumns;
   const openColumn = visibleColumns.find((col) => col.key === openColMenu?.key);
+
+  useLayoutEffect(() => {
+    const menu = colMenuRef.current;
+    if (!openColMenu || !menu) return;
+    const { trigger } = openColMenu;
+    const position = () => {
+      const rect = trigger.getBoundingClientRect();
+      const gap = 8;
+      const below = window.innerHeight - rect.bottom - gap * 2;
+      const above = rect.top - gap * 2;
+      const flip = below < menu.scrollHeight + 2 && above > below;
+      menu.style.maxHeight = `${Math.max(0, flip ? above : below)}px`;
+      const left = rect.left + (rect.width - menu.offsetWidth) / 2;
+      menu.style.left = `${Math.max(gap, Math.min(left, window.innerWidth - menu.offsetWidth - gap))}px`;
+      menu.style.top = `${flip ? rect.top - gap - menu.offsetHeight : rect.bottom + gap}px`;
+    };
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && !menu.contains(event.target) && !trigger.contains(event.target)) {
+        setOpenColMenu(null);
+      }
+    };
+    position();
+    menu.querySelector("input")?.focus({ preventScroll: true });
+    const observer = new ResizeObserver(position);
+    observer.observe(menu);
+    observer.observe(trigger);
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) setOpenColMenu(null);
+    });
+    visibility.observe(trigger);
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("focusin", closeOutside, true);
+    return () => {
+      observer.disconnect();
+      visibility.disconnect();
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("focusin", closeOutside, true);
+    };
+  }, [openColMenu]);
 
   const renderColumnFilters = (col: DataGridColumn<T>) => {
     const isSorted = sortCol === col.key;
@@ -251,7 +362,7 @@ export function DataGrid<T>({
         ref={colMenuRef}
         dir={direction}
         id={colMenuId}
-        role="region"
+        role="dialog"
         aria-labelledby={`${colMenuId}-title`}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -259,7 +370,7 @@ export function DataGrid<T>({
             dismissColumnMenu();
           }
         }}
-        className="no-print space-y-2 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-3 text-start text-xs"
+        className="no-print fixed z-[100] w-72 max-w-[calc(100vw-16px)] overflow-y-auto space-y-2 rounded-2xl shadow-xl text-[var(--shell-text)] border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-3 text-start text-xs"
       >
         <div className="flex items-center justify-between border-b border-[var(--shell-border)] pb-1.5">
           <span id={`${colMenuId}-title`} className="min-w-0 break-words font-semibold text-[var(--shell-text)]">
@@ -376,17 +487,27 @@ export function DataGrid<T>({
   };
 
   return (
-    <div dir={direction} className="space-y-3">
-      {/* DataGrid Toolbar (only shown when searchable, toolbarActions, or active filters/sort) */}
-      {(searchable || toolbarActions || activeFilterCount > 0 || sortCol) && (
-        <div className="no-print flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[200px]">
+    <div dir={direction} className={cn("space-y-3", className)}>
+      {pendingDelete && (
+        <DeleteDialog
+          open
+          title={isAr ? "تأكيد الحذف" : "Confirm deletion"}
+          description={pendingDelete.question}
+          busy={deleting}
+          onClose={() => setPendingDelete(null)}
+          onConfirm={confirmDelete}
+        />
+      )}
+      {/* DataGrid toolbar */}
+      {(searchable || bulkDelete || toolbarActions || activeFilterCount > 0 || sortCol) && (
+        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-2.5">
+          <div className={cn("flex flex-wrap items-center gap-1.5 flex-1 min-w-0", bulkDelete && !isAr && "justify-end")}>
             {searchable && (
-              <div className="relative flex-1 min-w-[180px] max-w-xs">
+              <div className={cn("relative flex-1 min-w-[180px] max-w-xs", bulkDelete && "mr-auto", bulkDelete && (isAr ? "order-last" : "order-first"))}>
                 <Search className="h-3.5 w-3.5 text-[var(--shell-text-muted)] absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none" />
                 <input
                   type="text"
-                  value={quickSearch}
+                  value={searchValue}
                   onChange={(e) => {
                     setQuickSearch(e.target.value);
                   }}
@@ -396,7 +517,7 @@ export function DataGrid<T>({
                   }
                   className="app-shell-bare-input w-full h-9 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] ps-9 pe-7 text-xs text-[var(--shell-text)] placeholder:text-[var(--shell-text-muted)] focus:outline-none focus:border-indigo-500"
                 />
-                {quickSearch && (
+                {searchValue && (
                   <button
                     type="button"
                     onClick={() => {
@@ -410,11 +531,36 @@ export function DataGrid<T>({
               </div>
             )}
 
+            {bulkDelete && (
+              <div className={cn("flex flex-wrap items-center gap-1.5 text-xs font-medium", isAr ? "order-first justify-start" : "order-last justify-end")}>
+                <button
+                  type="button"
+                  disabled={deleting || loading || !checked.length}
+                  onClick={() => requestDelete(false)}
+                  className="min-h-9 rounded-lg bg-red-600 px-2.5 py-1.5 font-medium text-white disabled:opacity-40"
+                >
+                  {isAr ? "حذف المحدد" : "Delete selected"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting || loading || !eligible.length}
+                  onClick={() => requestDelete(true)}
+                  className="min-h-9 rounded-lg border border-red-500/40 px-2.5 py-1.5 text-red-400 light:text-red-700 disabled:opacity-40"
+                >
+                  {isAr ? "حذف الكل" : "Delete all"}
+                </button>
+              </div>
+            )}
+
+            {bulkDelete && (
+              <span role="status" className={cn("empty:hidden text-xs font-medium", !isAr && "order-first")}>{deleting ? (isAr ? "جارٍ الحذف…" : "Deleting…") : deleteMessage}</span>
+            )}
+
             {(activeFilterCount > 0 || sortCol) && (
               <button
                 type="button"
                 onClick={clearAllFilters}
-                className="inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/15 transition-colors"
+                className={cn(bulkDelete && !isAr && "order-first", "inline-flex items-center gap-1 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[11px] font-medium text-red-400 hover:bg-red-500/15 transition-colors")}
               >
                 <X className="h-3 w-3" />
                 <span>{isAr ? "مسح الفلاتر" : "Reset Grid"}</span>
@@ -428,16 +574,21 @@ export function DataGrid<T>({
         </div>
       )}
 
-      {openColumn && renderColumnFilters(openColumn)}
+      {openColumn && createPortal(renderColumnFilters(openColumn), document.body)}
 
       {/* Main DataGrid Viewport — scrollable within full page height */}
       <div
         id={printId}
-        className={`data-grid-viewport shell-scroll print:max-h-none print:overflow-visible print:border-0 ${
+        role={viewportLabel ? "region" : undefined}
+        aria-label={viewportLabel}
+        tabIndex={viewportLabel ? 0 : undefined}
+        className={cn(
+          "data-grid-viewport shell-scroll print:max-h-none print:overflow-visible print:border-0",
           cardsOnSmallScreens
             ? "lg:max-h-[calc(100dvh-260px)] lg:overflow-auto lg:border lg:border-[var(--data-grid-border)] lg:bg-[var(--shell-elevated)]"
-            : "max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)]"
-        }`}
+            : "max-h-[calc(100dvh-260px)] overflow-auto border border-[var(--data-grid-border)] bg-[var(--shell-elevated)]",
+          viewportClassName,
+        )}
         style={{
           WebkitPrintColorAdjust: "exact",
           printColorAdjust: "exact",
@@ -447,7 +598,7 @@ export function DataGrid<T>({
 
         <div
           role="grid"
-          style={{ "--table-min-width": `${minGridWidth}px` } as React.CSSProperties}
+          style={{ "--table-min-width": `${minGridWidth + (bulkDelete ? 44 : 0)}px` } as React.CSSProperties}
           className={`w-full print:!min-w-0 ${
             cardsOnSmallScreens ? "lg:min-w-[var(--table-min-width)]" : "min-w-[var(--table-min-width)]"
           }`}
@@ -455,11 +606,30 @@ export function DataGrid<T>({
           {/* Sticky Column Header Row */}
           <div
             role="row"
-            style={{ gridTemplateColumns }}
-            className={`sticky top-0 z-20 items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none ${
-              cardsOnSmallScreens ? "hidden lg:grid print:!grid" : "grid"
+            style={{ gridTemplateColumns: tracks }}
+            className={`sticky top-0 z-20 items-stretch border-b border-[var(--data-grid-border)] bg-[var(--data-grid-header)] select-none print:static ${
+              cardsOnSmallScreens ? (bulkDelete ? "flex lg:grid" : "hidden lg:grid print:!grid") : "grid"
             }`}
           >
+            {bulkDelete && (
+              <div role="columnheader" className="no-print flex items-stretch">
+                <label
+                  className="flex min-h-10 w-full cursor-pointer items-center justify-center gap-2 px-3 text-xs font-medium"
+                  title={isAr ? "تحديد الكل" : "Select all"}
+                >
+                  <input
+                    type="checkbox"
+                    checked={allChecked}
+                    ref={(input) => { if (input) input.indeterminate = checked.length > 0 && !allChecked; }}
+                    disabled={deleting || loading || !eligible.length}
+                    onChange={() => setSelected(new Set(allChecked ? [] : eligible.map(({ key }) => key)))}
+                  />
+                  <span className={cardsOnSmallScreens ? "lg:sr-only" : "sr-only"}>
+                    {isAr ? "تحديد الكل" : "Select all"}
+                  </span>
+                </label>
+              </div>
+            )}
             {visibleColumns.map((col) => {
               const isSorted = sortCol === col.key;
               const filterText = colFilters[col.key] || "";
@@ -490,7 +660,7 @@ export function DataGrid<T>({
                   aria-sort={
                     isSorted ? (sortDir === "asc" ? "ascending" : "descending") : "none"
                   }
-                  className={`group relative flex min-w-0 items-center gap-1.5 border-e border-[var(--data-grid-border)] px-3.5 last:border-e-0 py-3 text-[11px] font-bold uppercase tracking-wider text-[var(--shell-text-secondary)] ${getAlignClasses(
+                  className={`group relative ${cardsOnSmallScreens ? "hidden lg:flex print:!flex" : "flex"} min-w-0 items-center gap-1.5 border-e border-[var(--data-grid-border)] px-3.5 last:border-e-0 py-3 text-[11px] font-bold uppercase tracking-wider text-[var(--shell-text-secondary)] ${getAlignClasses(
                     col.align
                   )} ${col.noPrint ? "no-print" : ""}`}
                 >
@@ -514,7 +684,7 @@ export function DataGrid<T>({
                             <ArrowDown className="h-3.5 w-3.5 text-indigo-400 light:text-indigo-600" />
                           )
                         ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-0 group-hover:opacity-60 transition-opacity" />
+                          <ArrowUpDown className="h-3 w-3 opacity-0 group-hover:opacity-60 group-focus-within:opacity-60 dark:opacity-100 transition-opacity" />
                         )}
                       </span>
                     )}
@@ -532,6 +702,7 @@ export function DataGrid<T>({
                           ? "opacity-100 text-indigo-400 light:text-indigo-600 bg-indigo-500/15"
                           : "opacity-70 hover:opacity-100 focus-visible:opacity-100 text-[var(--shell-text-muted)] hover:text-[var(--shell-text)] hover:bg-[var(--shell-hover)]"
                       }`}
+                      aria-haspopup="dialog"
                       aria-expanded={isMenuOpen}
                       aria-controls={isMenuOpen ? colMenuId : undefined}
                       title={isAr ? "تصفية وترتيب" : "Filter & Sort"}
@@ -566,13 +737,14 @@ export function DataGrid<T>({
               </div>
             ) : (
               processedRows.map((row, idx) => {
+                const key = rowKey(row, idx);
                 const extraClass = rowClassName ? rowClassName(row, idx) : "";
 
                 return (
                   <div
                     key={rowKey(row, idx)}
                     role="row"
-                    style={{ "--table-columns": gridTemplateColumns } as React.CSSProperties}
+                    style={{ "--table-columns": tracks } as React.CSSProperties}
                     onClick={() => onRowClick?.(row)}
                     className={`grid items-stretch transition-colors ${
                       cardsOnSmallScreens
@@ -585,6 +757,25 @@ export function DataGrid<T>({
                       "hover:bg-[var(--shell-hover)] text-[var(--shell-text)]"
                     }`}
                   >
+                    {bulkDelete && (
+                      <label
+                        className="no-print flex min-h-10 items-center justify-center"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          aria-label={isAr ? `تحديد السجل ${formatDigits(key)}` : `Select record ${key}`}
+                          disabled={deleting || bulkDelete.canDelete?.(row) === false}
+                          checked={selected.has(key)}
+                          onChange={() => setSelected((previous) => {
+                            const next = new Set(previous);
+                            if (next.has(key)) next.delete(key);
+                            else next.add(key);
+                            return next;
+                          })}
+                        />
+                      </label>
+                    )}
                     {visibleColumns.map((col) => (
                       <div
                         key={col.key}

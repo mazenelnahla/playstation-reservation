@@ -4,9 +4,10 @@ import StationGrid from "./components/StationGrid";
 import DataEntryDialog from "./components/Dialog/DataEntryDialog";
 import { load, updateRecord, DataRecord } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
+import Button from "./components/ui/Button";
 
 export default function HomePage() {
-  const { t, language, formatDigits } = useLanguage();
+  const { t, language, formatDigits, formatWholeNumber } = useLanguage();
   const isAr = language === "ar";
   const username = localStorage.getItem("username") || "";
   const hour = new Date().getHours();
@@ -74,7 +75,7 @@ export default function HomePage() {
     },
     {
       label: t("todaysRevenue"),
-      value: `EGP ${revenue.toFixed(2)}`,
+      value: `${t("currencyUnit")} ${formatWholeNumber(revenue)}`,
       Icon: Wallet,
       tone: "amber",
     },
@@ -90,15 +91,10 @@ export default function HomePage() {
           <p className="staff-dashboard-muted text-xs sm:text-sm">{t("homeSub")}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setDataEntryOpen(true)}
-          aria-haspopup="dialog"
-          className="h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
-        >
-          <span>+</span>
-          <span>{t("addJob")}</span>
-        </button>
+        <Button type="button" onClick={() => setDataEntryOpen(true)} aria-haspopup="dialog">
+          <span aria-hidden="true">+</span>
+          {t("addJob")}
+        </Button>
       </div>
 
       <dl className="staff-dashboard-metrics">

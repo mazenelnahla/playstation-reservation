@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import HomePage from "./Home";
 import AdminPage from "./Admin";
 import Login from "./Login";
+import StartupSplash from "./components/StartupSplash";
 import VenueSetup from "./components/VenueSetup";
 import LanguageSelection from "./components/LanguageSelection";
 import { applyVenueBranding } from "./config/appConfig";
@@ -137,6 +138,7 @@ function renderApp() {
 async function boot(language: Language) {
   applyDocumentLanguage(language);
   const isArabic = language === "ar";
+  root.render(<StartupSplash isArabic={isArabic} />);
   try {
     const response = await fetch("/api/setup");
     if (!response.ok && response.status !== 404) throw new Error("Setup status unavailable");

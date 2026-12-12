@@ -31,7 +31,7 @@ export default function AddSnackDialog({
   session,
   onOrdersUpdated,
 }: AddSnackDialogProps) {
-  const { formatDigits } = useLanguage();
+  const { t, isRtl, formatDigits, formatWholeNumber } = useLanguage();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<SessionOrder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -232,7 +232,7 @@ export default function AddSnackDialog({
                         </select>
                       </div>
                       <div>
-                        <Label className="text-xs font-semibold text-slate-300 light:text-slate-700">Price (EGP)</Label>
+                        <Label className="text-xs font-semibold text-slate-300 light:text-slate-700">{isRtl ? "السعر (ج.م)" : "Price (EGP)"}</Label>
                         <Input
                           type="number"
                           step="0.5"
@@ -262,7 +262,7 @@ export default function AddSnackDialog({
                       >
                         <div>
                           <div className="text-xs font-bold text-white light:text-slate-900">{item.name}</div>
-                          <div className="text-[11px] text-amber-400 light:text-amber-700 font-semibold">{formatDigits(item.price)} EGP</div>
+                          <div className="text-[11px] text-amber-400 light:text-amber-700 font-semibold">{formatWholeNumber(item.price)} {t("currencyUnit")}</div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -336,7 +336,7 @@ export default function AddSnackDialog({
                           <span className="font-medium text-slate-200 light:text-slate-900">{order.itemName}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-bold text-slate-400 light:text-slate-700">{formatDigits(order.price * order.quantity)} EGP</span>
+                          <span className="font-bold text-slate-400 light:text-slate-700">{formatWholeNumber(order.price * order.quantity)} {t("currencyUnit")}</span>
                           <button
                             type="button"
                             onClick={() => handleDeleteOrder(order.id)}
@@ -356,7 +356,7 @@ export default function AddSnackDialog({
               <div className="border-t border-white/10 light:border-slate-200 pt-3 mt-3">
                 <div className="flex items-center justify-between text-sm font-bold">
                   <span className="text-slate-300 light:text-slate-700">Snacks & Drinks Total:</span>
-                  <span className="text-amber-400 light:text-amber-700 text-base">{formatDigits(ordersTotal)} EGP</span>
+                  <span className="text-amber-400 light:text-amber-700 text-base">{formatWholeNumber(ordersTotal)} {t("currencyUnit")}</span>
                 </div>
                 <Button
                   onClick={() => onOpenChange(false)}
