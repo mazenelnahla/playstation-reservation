@@ -198,6 +198,7 @@ export function HeaderNavbar({
           <button
             type="button"
             onClick={toggleLanguage}
+            aria-label={isAr ? "التبديل إلى الإنجليزية" : "Switch to Arabic"}
             className="app-shell-btn inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm"
           >
             <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />

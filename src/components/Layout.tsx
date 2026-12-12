@@ -152,11 +152,8 @@ function AppShellLayoutInner({ children }: LayoutProps) {
             }
           }
         }
-        currentAlerts.sort((a, b) => {
-          const priority = (alert: ActiveAlertItem) => alert.type === "overdue" ? 0 : alert.remainingMinutes;
-          return priority(a) - priority(b);
-        });
-        setActiveAlerts(currentAlerts);
+        const priority = (alert: ActiveAlertItem) => alert.type === "overdue" ? 0 : alert.remainingMinutes;
+        setActiveAlerts(currentAlerts.sort((a, b) => priority(a) - priority(b)));
 
         setActiveSessionsCount(activeList.length);
         setLicense(license);

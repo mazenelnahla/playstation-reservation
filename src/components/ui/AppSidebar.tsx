@@ -124,7 +124,6 @@ export function AppSidebar({
               {items.map((item) => renderLink(item, collapsed, mobile))}
             </div>
           ))}
-
         </div>
 
         <div className={`app-shell-sidebar-divider flex shrink-0 flex-col gap-1 border-t app-shell-divider pt-3 ${collapsed ? "items-center" : ""}`}>
