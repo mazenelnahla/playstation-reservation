@@ -37,7 +37,7 @@ import { loadVendorName, VendorName } from "./DataHandle/VendorName";
 import { useLanguage } from "./context/LanguageContext";
 
 export default function Maintenance() {
-  const { t } = useLanguage();
+  const { t, formatDigits } = useLanguage();
   const [logs, setLogs] = useState<MaintenanceLog[]>([]);
   const [vendorList, setVendorList] = useState<VendorName[]>([]);
   const [inUseDevices, setInUseDevices] = useState<Set<string>>(new Set());
@@ -229,7 +229,7 @@ export default function Maintenance() {
             </span>
           </div>
           <div className="text-2xl font-bold text-[var(--shell-text)] tracking-tight my-1 tabular-nums">
-            {activeDownCount} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
+            {formatDigits(activeDownCount)} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
           </div>
         </motion.div>
 
@@ -250,7 +250,7 @@ export default function Maintenance() {
             </span>
           </div>
           <div className="text-2xl font-bold text-red-400 tracking-tight my-1 tabular-nums">
-            EGP {totalExpense.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            EGP {formatDigits(totalExpense.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
           </div>
           <p className="text-xs text-[var(--staff-muted)]">Automatically subtracted from Gross Profit</p>
         </motion.div>
@@ -272,7 +272,7 @@ export default function Maintenance() {
             </span>
           </div>
           <div className="text-2xl font-bold text-[var(--shell-text)] tracking-tight my-1 tabular-nums">
-            {repairedCount} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
+            {formatDigits(repairedCount)} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
           </div>
         </motion.div>
       </div>
@@ -300,7 +300,7 @@ export default function Maintenance() {
                 : "bg-slate-800 light:bg-slate-100 text-slate-300 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700 light:hover:bg-slate-200"
             }`}
           >
-            {t("filterAll")} ({logs.length})
+            {t("filterAll")} ({formatDigits(logs.length)})
           </button>
 
           <button
@@ -311,7 +311,7 @@ export default function Maintenance() {
                 : "bg-slate-800 light:bg-amber-50 text-amber-400 light:text-amber-800 border-white/10 light:border-amber-300 hover:bg-slate-700 light:hover:bg-amber-100"
             }`}
           >
-             {t("filterDown")} ({activeDownCount})
+             {t("filterDown")} ({formatDigits(activeDownCount)})
           </button>
 
           <button
@@ -322,7 +322,7 @@ export default function Maintenance() {
                 : "bg-slate-800 light:bg-slate-50 text-slate-400 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700 light:hover:bg-slate-100"
             }`}
           >
-             {t("filterFixed")} ({repairedCount})
+             {t("filterFixed")} ({formatDigits(repairedCount)})
           </button>
         </div>
       </div>
@@ -415,7 +415,7 @@ export default function Maintenance() {
             accessor: (log) => Number(log.cost || 0),
             render: (log) => (
               <span className="font-extrabold text-red-400 tabular-nums whitespace-nowrap">
-                - EGP {Number(log.cost || 0).toFixed(2)}
+                - EGP {formatDigits(Number(log.cost || 0).toFixed(2))}
               </span>
             ),
           },
@@ -428,7 +428,7 @@ export default function Maintenance() {
             accessor: (log) => log.createdAt || "",
             render: (log) => (
               <span className="text-[var(--shell-text-muted)] font-mono text-xs">
-                {log.createdAt ? log.createdAt.substring(0, 10) : "—"}
+                {log.createdAt ? formatDigits(log.createdAt.substring(0, 10)) : "—"}
               </span>
             ),
           },

@@ -44,6 +44,8 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
       if (!configured) return res.status(409).json({ error: "Complete venue setup first." });
       next();
     });
+  } else {
+    app.get("/api/setup", (_req, res) => res.sendStatus(404));
   }
 
   app.use(express.json());

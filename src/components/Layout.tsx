@@ -1,13 +1,10 @@
 import React, { useState, ReactNode, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import { HeaderNavbar, MobileBottomNavbar, ActiveAlertItem } from "./ui/NavigationBars";
 import { AppSidebar } from "./ui/AppSidebar";
-import { RightContextPanel, ShellStationSummary } from "./ui/RightContextPanel";
 import { CommandPalette } from "./ui/CommandPalette";
 import { AppShellProvider, useAppShell } from "../context/AppShellContext";
 import { useLanguage } from "../context/LanguageContext";
-import { Bell, X } from "./ui/Icons";
 import {
   isAlertsEnabled,
   setAlertsEnabledStorage,
@@ -25,23 +22,9 @@ import {
 } from "../lib/theme";
 import type { LicenseStatus } from "./LicenseGuard";
 
-interface SessionToastInfo {
-  id: number;
-  stationName: string;
-  customerName: string;
-  type: "warning" | "overdue";
-}
-
 interface LayoutProps {
   children: ReactNode;
 }
-
-const DEFAULT_SUMMARY: ShellStationSummary = {
-  totalStations: 0,
-  activeSessions: 0,
-  maintenanceCount: 0,
-  license: null,
-};
 
 function AppShellLayoutInner({ children }: LayoutProps) {
   const navigate = useNavigate();
@@ -50,8 +33,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
     sidebarOpen,
     setSidebarOpen,
     toggleSidebar,
-    rightPanelOpen,
-    toggleRightPanel,
     commandOpen,
     setCommandOpen,
   } = useAppShell();
@@ -61,28 +42,21 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   const [avatarColor, setAvatarColor] = useState(
     () => localStorage.getItem("avatarColor") || "emerald"
   );
-  const [summary, setSummary] = useState<ShellStationSummary>(DEFAULT_SUMMARY);
+  const [activeSessionsCount, setActiveSessionsCount] = useState(0);
+  const [license, setLicense] = useState<LicenseStatus | null>(null);
   const alertsEnabled = useAlertSoundsEnabled();
   const [activeAlerts, setActiveAlerts] = useState<ActiveAlertItem[]>([]);
-  const [sessionToast, setSessionToast] = useState<SessionToastInfo | null>(null);
   const alertedSessionsRef = useRef<Set<string>>(new Set());
-  const toastTimerRef = useRef<number | null>(null);
   const [theme, setTheme] = useState<"dark" | "light">(() =>
     applyThemePreference()
   );
-  const [themePreference, setThemePreferenceState] = useState<"system" | "light" | "dark">(() =>
-    getThemePreference()
-  );
 
-  const handleSelectTheme = (pref: "system" | "light" | "dark") => {
-    setThemePreferenceState(pref);
-    setTheme(setThemePreference(pref));
-  };
+  const [themePreference, setThemePreferenceState] = useState(getThemePreference);
 
   const toggleTheme = () => {
     const next: "dark" | "light" =
       resolveTheme(getThemePreference()) === "dark" ? "light" : "dark";
-    handleSelectTheme(next);
+    setThemePreference(next);
   };
 
   const toggleAlerts = () => {
@@ -98,7 +72,9 @@ function AppShellLayoutInner({ children }: LayoutProps) {
   useEffect(() => {
     loadProfile();
     const unsubTheme = subscribeThemeUpdates(() => {
-      setTheme(applyThemePreference(getThemePreference()));
+      const preference = getThemePreference();
+      setThemePreferenceState(preference);
+      setTheme(applyThemePreference(preference));
     });
     window.addEventListener("profile-updated", loadProfile);
     return () => {
@@ -119,18 +95,14 @@ function AppShellLayoutInner({ children }: LayoutProps) {
 
   useEffect(() => {
     let active = true;
-    const fetchSummary = async () => {
+    const fetchShellStatus = async () => {
       try {
-        const [stationsRes, sessionsRes, maintRes, licRes] = await Promise.all([
-          fetch("/api/stations"),
+        const [sessionsRes, licRes] = await Promise.all([
           fetch("/api/sessions"),
-          fetch("/api/maintenance"),
           fetch("/api/license/status"),
         ]);
 
-        const stations = stationsRes.ok ? await stationsRes.json() : [];
         const sessions = sessionsRes.ok ? await sessionsRes.json() : [];
-        const maint = maintRes.ok ? await maintRes.json() : [];
         const license: LicenseStatus | null = licRes.ok
           ? await licRes.json()
           : null;
@@ -140,11 +112,6 @@ function AppShellLayoutInner({ children }: LayoutProps) {
         const activeList = Array.isArray(sessions)
           ? sessions.filter((s: any) => !s.endTime && !s.Date_out)
           : [];
-        const activeSessions = activeList.length;
-        const maintenanceCount = Array.isArray(maint)
-          ? maint.filter((m: any) => m.status === "Under Maintenance").length
-          : 0;
-
         // Check for sessions <= 5 min remaining or overdue
         const currentAlerts: ActiveAlertItem[] = [];
         const now = Date.now();
@@ -162,44 +129,44 @@ function AppShellLayoutInner({ children }: LayoutProps) {
             if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-overdue`)) {
               alertedSessionsRef.current.add(`${s.id}-overdue`);
               void playSessionAlertSound("overdue");
-              setSessionToast({ id: s.id, stationName, customerName, type: "overdue" });
               sendBrowserRequestNotification({
                 title: `${stationName} Time Up!`,
                 body: `${customerName}'s session has exceeded booked time.`,
               });
-              if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-              toastTimerRef.current = window.setTimeout(() => setSessionToast(null), 6000);
             }
           } else if (remainingMs <= 5 * 60 * 1000) {
-            currentAlerts.push({ id: s.id, stationName, customerName, type: "warning" });
+            currentAlerts.push({
+              id: s.id,
+              stationName,
+              customerName,
+              type: "warning",
+              remainingMinutes: Math.ceil(remainingMs / 60000),
+            });
             if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-warn`)) {
               alertedSessionsRef.current.add(`${s.id}-warn`);
               void playSessionAlertSound("warning");
-              setSessionToast({ id: s.id, stationName, customerName, type: "warning" });
               sendBrowserRequestNotification({
                 title: `${stationName} Ending Soon`,
                 body: `${customerName} has less than 5 minutes remaining.`,
               });
-              if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-              toastTimerRef.current = window.setTimeout(() => setSessionToast(null), 6000);
             }
           }
         }
+        currentAlerts.sort((a, b) => {
+          const priority = (alert: ActiveAlertItem) => alert.type === "overdue" ? 0 : alert.remainingMinutes;
+          return priority(a) - priority(b);
+        });
         setActiveAlerts(currentAlerts);
 
-        setSummary({
-          totalStations: Array.isArray(stations) ? stations.length : 0,
-          activeSessions,
-          maintenanceCount,
-          license,
-        });
+        setActiveSessionsCount(activeList.length);
+        setLicense(license);
       } catch {
         // ignore background poll errors
       }
     };
 
-    fetchSummary();
-    const interval = setInterval(fetchSummary, 10000);
+    fetchShellStatus();
+    const interval = setInterval(fetchShellStatus, 10000);
     return () => {
       active = false;
       clearInterval(interval);
@@ -235,83 +202,41 @@ function AppShellLayoutInner({ children }: LayoutProps) {
       <HeaderNavbar
         sidebarOpen={sidebarOpen}
         onToggleSidebar={toggleSidebar}
-        onOpenCommand={() => setCommandOpen(true)}
-        onToggleRightPanel={toggleRightPanel}
-        rightPanelOpen={rightPanelOpen}
-        theme={theme}
+        onToggleCommand={() => setCommandOpen((open) => !open)}
+        commandOpen={commandOpen}
         themePreference={themePreference}
-        onSelectTheme={handleSelectTheme}
+        onSelectTheme={setThemePreference}
         username={username}
-        isAdmin={isAdmin}
         avatarColor={avatarColor}
         alertsEnabled={alertsEnabled}
         onToggleAlerts={toggleAlerts}
         activeAlerts={activeAlerts}
-        onLogout={handleLogout}
       />
 
-      <div className="flex-1 min-h-0 flex gap-[10px] px-0 lg:px-[10px] pb-0 lg:pb-[10px]">
+      <div dir="ltr" className="flex flex-1 min-h-0 flex-col lg:flex-row gap-0 lg:gap-[10px] lg:px-[10px] lg:pb-[10px]">
         <AppSidebar
           open={sidebarOpen}
           onCloseMobile={() => setSidebarOpen(false)}
           isAdmin={isAdmin}
-          activeSessionsCount={summary.activeSessions}
+          activeSessionsCount={activeSessionsCount}
+          license={license}
           onLogout={handleLogout}
         />
 
-        <main className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6">
+        <main dir={isRtl ? "rtl" : "ltr"} className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6">
+          <CommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            isAdmin={isAdmin}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            toggleSidebar={toggleSidebar}
+          />
           {children}
         </main>
-
-        <RightContextPanel
-          open={rightPanelOpen}
-          onClose={toggleRightPanel}
-          summary={summary}
-        />
       </div>
 
       <MobileBottomNavbar />
-
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        isAdmin={isAdmin}
-        theme={theme}
-        toggleTheme={toggleTheme}
-        toggleSidebar={toggleSidebar}
-        toggleRightPanel={toggleRightPanel}
-      />
-
-      <AnimatePresence>
-        {sessionToast && (
-          <motion.div
-            initial={{ opacity: 0, y: -16, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -16, scale: 0.96 }}
-            className={`fixed top-16 end-4 z-50 flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-lg ${
-              sessionToast.type === "overdue"
-                ? "bg-red-950/95 border-red-500/40 text-red-100"
-                : "bg-amber-950/95 border-amber-500/40 text-amber-100"
-            }`}
-          >
-            <Bell className="h-5 w-5 shrink-0 animate-bounce" />
-            <div className="text-xs">
-              <div className="font-semibold">
-                {sessionToast.stationName} —{" "}
-                {sessionToast.type === "overdue" ? "Time Up!" : "5 Min Remaining"}
-              </div>
-              <div className="opacity-80">{sessionToast.customerName}</div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSessionToast(null)}
-              className="p-1 rounded-lg hover:bg-white/10"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

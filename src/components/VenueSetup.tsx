@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { AppLogo } from "../config/appConfig";
+import type { Language } from "../context/LanguageContext";
 
 const inputClass = "w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-white";
 
@@ -22,15 +23,17 @@ async function readIcon(file: File) {
   }
 }
 
-export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
+export default function VenueSetup({ needsAdmin, language }: { needsAdmin: boolean; language: Language }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const isArabic = language === "ar";
+  const saveError = isArabic ? "تعذّر حفظ الإعدادات." : "Could not save setup.";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     if (needsAdmin && form.get("password") !== form.get("confirmation")) {
-      setError("The passwords must match.");
+      setError(isArabic ? "يجب أن تتطابق كلمتا المرور." : "The passwords must match.");
       return;
     }
 
@@ -43,7 +46,7 @@ export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
         try {
           icon = await readIcon(file);
         } catch {
-          throw new Error("Choose a valid PNG, JPEG, or ICO image up to 10 MB.");
+          throw new Error(isArabic ? "اختر صورة صالحة بصيغة PNG أو JPEG أو ICO بحجم لا يتجاوز 10 ميغابايت." : "Choose a valid PNG, JPEG, or ICO image up to 10 MB.");
         }
       }
 
@@ -60,11 +63,11 @@ export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => null);
-        throw new Error(result?.error || "Could not save setup. Reload the app to check its status.");
+        throw new Error(result?.error || saveError);
       }
       window.location.reload();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not save setup.");
+      setError(error instanceof Error ? error.message : saveError);
       setSaving(false);
     }
   }
@@ -74,35 +77,35 @@ export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
       <form onSubmit={submit} className="mx-auto max-w-xl space-y-5 rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-lg">
         <div className="flex items-center gap-3">
           <AppLogo />
-          <h1 className="text-2xl font-semibold">Venue setup</h1>
+          <h1 className="text-2xl font-semibold">{isArabic ? "إعداد المكان" : "Venue setup"}</h1>
         </div>
         <fieldset disabled={saving} className="space-y-4">
           <label className="block space-y-1">
-            <span>Venue name in English</span>
-            <input name="nameEn" lang="en" required maxLength={100} className={inputClass} autoFocus />
+            <span>{isArabic ? "اسم المكان بالإنجليزية" : "Venue name in English"}</span>
+            <input name="nameEn" lang="en" dir="ltr" required maxLength={100} className={inputClass} autoFocus />
           </label>
           <label className="block space-y-1">
-            <span>Venue name in Arabic <span lang="ar">اسم المكان بالعربية</span></span>
+            <span>{isArabic ? "اسم المكان بالعربية" : "Venue name in Arabic"}</span>
             <input name="nameAr" lang="ar" dir="rtl" required maxLength={100} className={inputClass} />
           </label>
           <label className="block space-y-1">
-            <span>Venue icon (optional)</span>
+            <span>{isArabic ? "أيقونة المكان (اختياري)" : "Venue icon (optional)"}</span>
             <input name="icon" type="file" accept=".png,.jpg,.jpeg,.ico" className={inputClass} />
-            <span className="block text-sm text-slate-300">Leave blank to use the default icon.</span>
+            <span className="block text-sm text-slate-300">{isArabic ? "اترك الحقل فارغًا لاستخدام الأيقونة الافتراضية." : "Leave blank to use the default icon."}</span>
           </label>
           {needsAdmin && (
             <>
               <label className="block space-y-1">
-                <span>Administrator username</span>
+                <span>{isArabic ? "اسم مستخدم المسؤول" : "Administrator username"}</span>
                 <input name="username" autoComplete="username" required maxLength={80} pattern="\S+" className={inputClass} />
               </label>
               <label className="block space-y-1">
-                <span>Administrator password</span>
+                <span>{isArabic ? "كلمة مرور المسؤول" : "Administrator password"}</span>
                 <input name="password" type="password" autoComplete="new-password" required minLength={8} className={inputClass} />
-                <span className="block text-sm text-slate-300">Use at least 8 characters.</span>
+                <span className="block text-sm text-slate-300">{isArabic ? "استخدم 8 أحرف على الأقل." : "Use at least 8 characters."}</span>
               </label>
               <label className="block space-y-1">
-                <span>Confirm password</span>
+                <span>{isArabic ? "تأكيد كلمة المرور" : "Confirm password"}</span>
                 <input name="confirmation" type="password" autoComplete="new-password" required className={inputClass} />
               </label>
             </>
@@ -110,7 +113,7 @@ export default function VenueSetup({ needsAdmin }: { needsAdmin: boolean }) {
         </fieldset>
         {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
         <button disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white disabled:opacity-60">
-          {saving ? "Saving…" : "Save and open app"}
+          {isArabic ? (saving ? "جارٍ الحفظ…" : "حفظ وفتح التطبيق") : (saving ? "Saving…" : "Save and open app")}
         </button>
       </form>
     </main>

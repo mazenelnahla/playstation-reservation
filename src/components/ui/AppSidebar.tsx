@@ -1,17 +1,16 @@
-import { AppLogo } from "../../config/appConfig";
 import React, { useEffect } from "react";
 import { NavLink } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Archive,
   Gamepad2,
+  KeyRound,
   LogOut,
   Shield,
   User,
   Users,
   Wrench,
-  X,
 } from "./Icons";
+import { openLicenseDialog, type LicenseStatus } from "../LicenseGuard";
 import { useLanguage } from "../../context/LanguageContext";
 
 interface NavItemConfig {
@@ -27,6 +26,7 @@ interface AppSidebarProps {
   onCloseMobile: () => void;
   isAdmin: boolean;
   activeSessionsCount?: number;
+  license: LicenseStatus | null;
   onLogout: () => void;
 }
 
@@ -35,10 +35,17 @@ export function AppSidebar({
   onCloseMobile,
   isAdmin,
   activeSessionsCount = 0,
+  license,
   onLogout,
 }: AppSidebarProps) {
-  const { language, isRtl, t } = useLanguage();
+  const { language, isRtl, t, formatDigits } = useLanguage();
   const isAr = language === "ar";
+  const licenseLabel = isAr ? "الترخيص" : "Licence";
+  const planName = license?.planName || (isAr ? "نشط" : "Active");
+  const remaining = license?.daysRemaining;
+  const expiryLabel = remaining == null
+    ? (isAr ? "ترخيص مدى الحياة" : "Lifetime licence")
+    : (isAr ? `متبقٍ ${formatDigits(remaining)} يوم` : `${remaining} days remaining`);
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +100,7 @@ export function AppSidebar({
       {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
       {badge !== undefined && (
         <span className={`app-shell-nav-badge ${collapsed ? "absolute top-0 end-0" : ""}`}>
-          {badge > 99 ? "99+" : badge}
+          {formatDigits(badge > 99 ? "99+" : badge)}
         </span>
       )}
     </NavLink>
@@ -107,8 +114,8 @@ export function AppSidebar({
     const signOut = isAr ? "تسجيل الخروج" : "Sign Out";
 
     return (
-      <nav className="app-shell-nav flex min-h-0 flex-1 flex-col gap-3" aria-label={isAr ? "التنقل الرئيسي" : "Main navigation"}>
-        <div className="flex-1 overflow-y-auto shell-scroll space-y-3">
+      <nav className="app-shell-nav shell-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto" aria-label={isAr ? "التنقل الرئيسي" : "Main navigation"}>
+        <div className="flex-1 space-y-3">
           {sections.filter(({ items }) => items.length > 0).map(({ title, items }) => (
             <div key={title} className={`flex flex-col gap-1 ${collapsed ? "items-center" : ""}`}>
               {!collapsed && (
@@ -117,10 +124,33 @@ export function AppSidebar({
               {items.map((item) => renderLink(item, collapsed, mobile))}
             </div>
           ))}
+
         </div>
 
         <div className={`app-shell-sidebar-divider flex shrink-0 flex-col gap-1 border-t app-shell-divider pt-3 ${collapsed ? "items-center" : ""}`}>
           {renderLink({ to: "/Profile", label: t("profile"), Icon: User }, collapsed, mobile)}
+          {license && (
+            <button
+              type="button"
+              onClick={() => {
+                if (mobile) onCloseMobile();
+                openLicenseDialog();
+              }}
+              aria-haspopup="dialog"
+              aria-label={`${licenseLabel} · ${planName} · ${expiryLabel}`}
+              title={`${planName} · ${expiryLabel}`}
+              className={`app-shell-nav-item flex min-h-11 items-center gap-2 rounded-xl text-start ${collapsed ? "mx-auto w-10 justify-center" : "w-full border app-shell-divider p-2.5"}`}
+            >
+              <KeyRound className="h-[18px] w-[18px] shrink-0 text-amber-400 light:text-amber-700" />
+              {!collapsed && (
+                <span className="min-w-0 space-y-0.5">
+                  <span className="block text-sm font-semibold [overflow-wrap:anywhere]">{licenseLabel} · {planName}</span>
+                  <span className="block text-xs text-[var(--shell-text-muted)]">{expiryLabel}</span>
+                  <span className="block text-xs text-[var(--shell-active-text)]">{isAr ? "تغيير الخطة" : "Switch plan"}</span>
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onLogout}
@@ -140,55 +170,20 @@ export function AppSidebar({
 
   return (
     <>
-      {/* Desktop Sidebar */}
       <aside
-        className={`app-shell-panel hidden lg:flex flex-col shrink-0 py-3 px-2 transition-all duration-200 select-none ${
-          open ? "w-[var(--shell-sidebar-w)]" : "w-[var(--shell-sidebar-collapsed-w)]"
-        }`}
+        dir={isRtl ? "rtl" : "ltr"}
+        className={`app-shell-panel hidden lg:flex flex-col shrink-0 py-3 px-2 transition-[width] duration-200 select-none ${open
+          ? "w-[var(--shell-sidebar-w)]"
+          : "w-[var(--shell-sidebar-collapsed-w)]"}`}
       >
         {renderNavigation(!open)}
       </aside>
 
-      {/* Mobile Drawer */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 lg:hidden bg-black/60 light:bg-white/80 backdrop-blur-sm"
-            onClick={onCloseMobile}
-          >
-            <motion.aside
-              initial={{ x: isRtl ? 280 : -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: isRtl ? 280 : -280 }}
-              transition={{ type: "spring", damping: 26, stiffness: 280 }}
-              onClick={(e) => e.stopPropagation()}
-              className="app-shell-drawer app-shell-panel h-full w-72 max-w-[calc(100%_-_3rem)] p-4 flex flex-col"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <AppLogo className="h-5 w-5 shrink-0" iconClassName="h-5 w-5 text-[var(--shell-text)]" />
-                  <span className="font-semibold text-sm">
-                    {t("appName")}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onCloseMobile}
-                  aria-label={isAr ? "إغلاق القائمة" : "Close navigation"}
-                  className="app-shell-btn p-1.5 rounded-lg"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {renderNavigation(false, true)}
-            </motion.aside>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {open && (
+        <aside dir={isRtl ? "rtl" : "ltr"} className="app-shell-panel flex max-h-[38dvh] shrink-0 flex-col border-b app-shell-divider p-2 lg:hidden">
+          {renderNavigation(false, true)}
+        </aside>
+      )}
     </>
   );
 }

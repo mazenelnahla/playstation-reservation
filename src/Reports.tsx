@@ -1,3 +1,4 @@
+import { toWesternDigits } from "./lib/digits";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { isValid } from "date-fns";
@@ -58,7 +59,7 @@ function getEndDate(record: RecordItem): string {
 }
 
 export default function Reports() {
-  const { t, language } = useLanguage();
+  const { t, language, formatDigits } = useLanguage();
   const isAr = language === "ar";
 
   const [records, setRecords] = useState<RecordItem[]>([]);
@@ -237,7 +238,7 @@ export default function Reports() {
               </option>
               {availableMonths.map((m) => (
                 <option key={m} value={m} className="bg-slate-900 light:bg-white text-white light:text-slate-900">
-                  {m}
+                  {formatDigits(m)}
                 </option>
               ))}
             </select>
@@ -275,22 +276,22 @@ export default function Reports() {
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {netToday.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            EGP {formatDigits(netToday.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
             <div className="flex justify-between">
               <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {todayGross.toFixed(2)}</span>
+              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {formatDigits(todayGross.toFixed(2))}</span>
             </div>
             {todayExpense > 0 && (
               <div className="flex justify-between text-red-400 light:text-red-600">
                 <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {todayExpense.toFixed(2)}</span>
+                <span className="font-semibold">- EGP {formatDigits(todayExpense.toFixed(2))}</span>
               </div>
             )}
             <div className="flex justify-between text-slate-300 light:text-slate-700 font-semibold">
               <span>{t("completedSessionsCount")}</span>
-              <span>{todayRecords.length} {t("sessionsCount")}</span>
+              <span>{formatDigits(todayRecords.length)} {t("sessionsCount")}</span>
             </div>
           </div>
         </motion.div>
@@ -307,26 +308,26 @@ export default function Reports() {
               <Calendar className="w-3.5 h-3.5" /> {t("monthNetProfit")}
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 light:bg-amber-100 text-amber-300 light:text-amber-800">
-              {selectedMonth === "ALL" ? (isAr ? "الكل" : "All") : selectedMonth}
+              {selectedMonth === "ALL" ? (isAr ? "الكل" : "All") : formatDigits(selectedMonth)}
             </span>
           </div>
           <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {netPeriod.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            EGP {formatDigits(netPeriod.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
             <div className="flex justify-between">
               <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {periodGross.toFixed(2)}</span>
+              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {formatDigits(periodGross.toFixed(2))}</span>
             </div>
             {periodExpense > 0 && (
               <div className="flex justify-between text-red-400 light:text-red-600">
                 <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {periodExpense.toFixed(2)}</span>
+                <span className="font-semibold">- EGP {formatDigits(periodExpense.toFixed(2))}</span>
               </div>
             )}
             <div className="flex justify-between text-amber-300 light:text-amber-700 font-semibold">
               <span>{t("completedSessionsCount")}</span>
-              <span>{periodRecords.length} {t("sessionsCount")}</span>
+              <span>{formatDigits(periodRecords.length)} {t("sessionsCount")}</span>
             </div>
           </div>
         </motion.div>
@@ -351,18 +352,18 @@ export default function Reports() {
                 return (
                   <li key={tech.name} className="flex min-w-0 items-center gap-2 py-1 pe-1 text-xs">
                     <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-400 light:text-slate-600">
-                      #{idx + 1}
+                      #{formatDigits(idx + 1)}
                     </span>
                     <div className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-white light:text-slate-900" title={tech.name}>
                         {tech.name}
                       </span>
                       <span className="block text-[10px] leading-tight text-slate-400 light:text-slate-600">
-                        {tech.count} {t("sessionsCount")} · {percent.toFixed(1)}%
+                        {formatDigits(tech.count)} {t("sessionsCount")} · {formatDigits(percent.toFixed(1))}%
                       </span>
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-indigo-400 light:text-indigo-700">
-                      EGP {tech.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      EGP {formatDigits(tech.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
                     </span>
                   </li>
                 );
@@ -407,7 +408,7 @@ export default function Reports() {
 
             <span className="text-xs font-semibold text-slate-400 light:text-slate-600">
               {t("showingRecords")}{" "}
-              <span className="text-white light:text-slate-900 font-bold">{filteredRecords.length}</span>{" "}
+              <span className="text-white light:text-slate-900 font-bold">{formatDigits(filteredRecords.length)}</span>{" "}
               {t("records")}
             </span>
           </div>
@@ -514,7 +515,7 @@ export function includesAllFields(item: RecordItem, q: string, isAr = false) {
   ]
     .join(" | ")
     .toLowerCase();
-  return blob.includes(needle);
+  return toWesternDigits(blob).includes(toWesternDigits(needle));
 }
 
 function formatTime12h(time: string) {
@@ -562,7 +563,7 @@ export function PrintTable({
   handleDeleteRecord,
   onRowClick,
 }: PrintTableProps) {
-  const { t, language } = useLanguage();
+  const { t, language, formatDigits } = useLanguage();
 
   const columns: DataGridColumn<RecordItem>[] = useMemo(
     () => [
@@ -577,7 +578,7 @@ export function PrintTable({
         hideable: false,
         render: (_r, idx) => (
           <span className="font-bold text-slate-400 light:text-slate-600 tabular-nums">
-            {idx + 1}
+            {formatDigits(idx + 1)}
           </span>
         ),
       },
@@ -591,11 +592,11 @@ export function PrintTable({
           return (
             <div className="flex flex-col text-xs leading-tight">
               <span className="font-semibold text-slate-200 light:text-slate-900">
-                {date}
+                {formatDigits(date)}
               </span>
               {time && (
                 <span className="text-[11px] font-mono text-slate-400 light:text-slate-600">
-                  {time}
+                  {formatDigits(time)}
                 </span>
               )}
             </div>
@@ -626,7 +627,7 @@ export function PrintTable({
           return (
             <div className="flex flex-col items-start gap-1">
               <span dir="ltr" className="whitespace-nowrap tabular-nums">
-                {phone || savedPhone || "—"}
+                {formatDigits(phone || savedPhone || "—")}
               </span>
               <div className="no-print max-w-full" onClick={(event) => event.stopPropagation()}>
                 {phone ? (
@@ -653,7 +654,7 @@ export function PrintTable({
         accessor: (r) => getHistoryNotes(r, language === "ar"),
         render: (r) => (
           <div className="whitespace-normal break-words text-xs">
-            {getHistoryNotes(r, language === "ar") || "—"}
+            {formatDigits(getHistoryNotes(r, language === "ar") || "—")}
           </div>
         ),
       },
@@ -691,7 +692,7 @@ export function PrintTable({
             .includes(filterText.toLowerCase()),
         render: (r) => (
           <span className="font-extrabold text-indigo-400 light:text-indigo-600 tabular-nums whitespace-nowrap">
-            {r.MaintinancePrice ? `EGP ${r.MaintinancePrice}` : "—"}
+            {r.MaintinancePrice ? `EGP ${formatDigits(r.MaintinancePrice)}` : "—"}
           </span>
         ),
       },
@@ -729,11 +730,11 @@ export function PrintTable({
           return (
             <div className="flex flex-col text-xs leading-tight">
               <span className="font-semibold text-slate-200 light:text-slate-900">
-                {date}
+                {formatDigits(date)}
               </span>
               {time && (
                 <span className="text-[11px] font-mono text-indigo-400 light:text-indigo-600">
-                  {time}
+                  {formatDigits(time)}
                 </span>
               )}
             </div>
@@ -769,7 +770,7 @@ export function PrintTable({
         ),
       },
     ],
-    [t, language, handleDeleteRecord]
+    [t, language, formatDigits, handleDeleteRecord]
   );
 
   return (
@@ -793,12 +794,12 @@ export function PrintTable({
         return (
           <div className="mb-2 hidden print:flex print:justify-between print:items-center p-2">
             <div className="text-base font-bold text-slate-900">
-              Session & Gaming Records History ({rows.length} items)
+              Session & Gaming Records History ({formatDigits(rows.length)} items)
             </div>
             <div className="text-xs text-slate-700">
               Total Revenue:{" "}
               <span className="font-bold text-slate-700">
-                EGP {totalProfit.toFixed(2)}
+                EGP {formatDigits(totalProfit.toFixed(2))}
               </span>
             </div>
           </div>

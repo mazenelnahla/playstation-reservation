@@ -8,7 +8,8 @@ import { AVATAR_COLORS, getAvatarColorClass } from "./lib/avatarColors";
 import { setAlertsEnabledStorage, useAlertSoundsEnabled } from "./lib/requestNotifier";
 
 export default function Profile() {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, useHindiDigits, setUseHindiDigits } = useLanguage();
+
   const isArabic = language === "ar";
   const alertsEnabled = useAlertSoundsEnabled();
   const userId = localStorage.getItem("user_id") || "";
@@ -152,7 +153,19 @@ export default function Profile() {
                 {t("arabic")}
               </button>
             </div>
+            {isArabic && (
+              <label className="mt-3 flex min-h-11 items-center justify-between gap-3 text-sm">
+                <span>عرض الأرقام الهندية <bdi>(٠١٢٣)</bdi></span>
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 shrink-0 accent-indigo-600"
+                  checked={useHindiDigits}
+                  onChange={(event) => setUseHindiDigits(event.target.checked)}
+                />
+              </label>
+            )}
           </fieldset>
+
           <section aria-labelledby="profile-sounds-heading" className="border-t app-shell-divider pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="profile-sounds-heading" className="flex items-center gap-2 text-sm font-semibold">

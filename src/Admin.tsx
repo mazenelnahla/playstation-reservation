@@ -41,7 +41,7 @@ const DEFAULT_RATES: Record<string, number> = {
 };
 
 export default function AdminPage() {
-  const { language } = useLanguage();
+  const { language, formatDigits } = useLanguage();
   const isAr = language === "ar";
   const [activeTab, setActiveTab] = useState<"stations" | "menu" | "system">("stations");
 
@@ -294,7 +294,7 @@ export default function AdminPage() {
                 </div>
               </div>
               <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
-                {stations.length}
+                {formatDigits(stations.length)}
               </span>
             </div>
 
@@ -371,7 +371,7 @@ export default function AdminPage() {
                 </p>
               </div>
               <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
-                {Object.keys(rates).length}
+                {formatDigits(Object.keys(rates).length)}
               </span>
             </div>
 
@@ -480,7 +480,7 @@ export default function AdminPage() {
               </div>
             </div>
             <span className="rounded-full bg-indigo-500/15 border border-indigo-500/25 px-2.5 py-0.5 text-xs font-semibold text-indigo-400 light:text-indigo-700 tabular-nums">
-              {menuItems.length}
+              {formatDigits(menuItems.length)}
             </span>
           </div>
 
@@ -538,7 +538,7 @@ export default function AdminPage() {
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="font-bold text-indigo-400 light:text-indigo-600 tabular-nums">
-                      {item.price} EGP
+                      {formatDigits(item.price)} EGP
                     </span>
                     <button
                       type="button"
@@ -633,7 +633,7 @@ export default function AdminPage() {
                   <span className="text-[var(--shell-text-muted)]">Status</span>
                   <span className="font-semibold text-indigo-400 light:text-indigo-600">
                     {license.daysRemaining !== null && license.daysRemaining !== undefined
-                      ? `${license.daysRemaining} days remaining`
+                      ? (isAr ? `متبقٍ ${formatDigits(license.daysRemaining)} يوم` : `${license.daysRemaining} days remaining`)
                       : "Lifetime"}
                   </span>
                 </div>

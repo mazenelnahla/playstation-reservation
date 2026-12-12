@@ -28,7 +28,7 @@ export default function NewSessionDialog({
   onOpenChange,
   onSuccess,
 }: NewSessionDialogProps) {
-  const { t, language } = useLanguage();
+  const { t, language, formatDigits } = useLanguage();
   const isAr = language === "ar";
   const [formKey, setFormKey] = useState(0);
   const [vendorNames, setVendorNames] = useState<Station[]>([]);
@@ -210,7 +210,7 @@ export default function NewSessionDialog({
                 </DialogTitle>
                 <DialogDescription className="text-xs text-slate-400">
                   {isAr ? "اختر الجهاز والمدة وبيانات العميل. السعر:" : "Select station, booked hours, and customer info. Rate:"}{" "}
-                  <strong className="text-slate-400">{currentRate} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
+                  <strong className="text-slate-400">{formatDigits(currentRate)} {isAr ? "ج.م/ساعة" : "EGP/hr"}</strong>
                 </DialogDescription>
               </div>
               <button
@@ -279,7 +279,7 @@ export default function NewSessionDialog({
                         disabled={isStationDisabled}
                         className={isStationDisabled ? "text-slate-500 bg-slate-900" : ""}
                       >
-                        {st} ({hourlyRates[st] || 30} EGP/hr){" "}
+                        {st} ({formatDigits(hourlyRates[st] || 30)} EGP/hr){" "}
                         {isStationDisabled ? " [All Devices in Use / Unavailable]" : ""}
                       </option>
                     );
@@ -337,12 +337,11 @@ export default function NewSessionDialog({
                   onChange={(e) => setBookedHours(e.target.value)}
                   className="w-full h-10 bg-slate-800 border border-slate-500/40 font-normal rounded-xl px-3 text-sm text-slate-400 focus:outline-none focus:border-slate-500"
                 >
-                  <option value="1">1 Hour ({currentRate * 1} EGP)</option>
-                  <option value="2">2 Hours ({currentRate * 2} EGP)</option>
-                  <option value="3">3 Hours ({currentRate * 3} EGP)</option>
-                  <option value="4">4 Hours ({currentRate * 4} EGP)</option>
-                  <option value="5">5 Hours ({currentRate * 5} EGP)</option>
-                  <option value="0.5">0.5 Hour ({currentRate * 0.5} EGP)</option>
+                  {[1, 2, 3, 4, 5, 0.5].map((hours) => (
+                    <option key={hours} value={hours}>
+                      {formatDigits(hours)} {isAr ? "ساعة" : hours <= 1 ? "Hour" : "Hours"} ({formatDigits(currentRate * hours)} {isAr ? "ج.م" : "EGP"})
+                    </option>
+                  ))}
                 </select>
               </div>
               <input type="hidden" name="DoneBy" value={loggedInEmployee} />

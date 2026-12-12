@@ -7,7 +7,7 @@ const router = express.Router();
 export function getLicenseStatus() {
   const machineId = getMachineId();
   const db = getDb();
-  const row = db.prepare("SELECT licenseKey FROM app_license WHERE id = 1").get();
+  const row = db.prepare("SELECT licenseKey, activatedAt, expiresAt FROM app_license WHERE id = 1").get();
 
   if (!row) {
     return {
@@ -27,19 +27,22 @@ export function getLicenseStatus() {
   }
 
   const { payload } = verification;
+  const activatedAt = new Date(payload.start).toISOString();
+  const expiresAt = payload.end === null ? null : new Date(payload.end).toISOString();
+  const datesChanged = row.activatedAt !== activatedAt || row.expiresAt !== expiresAt;
   const now = Date.now();
-  const isExpired = payload.end !== null && payload.end <= now;
+  const isExpired = datesChanged || (payload.end !== null && payload.end <= now);
   const isActive = payload.start <= now && !isExpired;
 
   return {
     licensed: isActive,
-    status: isExpired ? "expired" : isActive ? "active" : "missing",
+    status: datesChanged ? "tampered" : isExpired ? "expired" : isActive ? "active" : "missing",
     machineId,
     planName: payload.p,
     customerName: payload.c || undefined,
-    activatedAt: new Date(payload.start).toISOString(),
-    expiresAt: payload.end === null ? null : new Date(payload.end).toISOString(),
-    daysRemaining: payload.end === null ? null : Math.max(0, Math.ceil((payload.end - now) / DAY_MS)),
+    activatedAt,
+    expiresAt,
+    daysRemaining: isExpired ? 0 : payload.end === null ? null : Math.ceil((payload.end - now) / DAY_MS),
   };
 }
 

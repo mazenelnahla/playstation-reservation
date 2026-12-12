@@ -1,5 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -9,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
+import { toWesternDigits } from "../../lib/digits";
 
 export type DataGridAlign = "start" | "center" | "end";
 export type DataGridDensity = "compact" | "standard" | "comfortable";
@@ -35,7 +35,7 @@ export interface DataGridColumn<T> {
   accessor?: (row: T, index: number) => string | number | null | undefined;
   /** Optional custom filter predicate for column text/option filter */
   filterFn?: (row: T, filterText: string, optionValue: string) => boolean;
-  /** Optional segmented filter options inside column popover (e.g. All / Active / Completed) */
+  /** Optional segmented filter options for the column (e.g. All / Active / Completed) */
   filterOptions?: DataGridColumnFilterOption[];
   defaultFilterOption?: string;
   render: (row: T, index: number) => React.ReactNode;
@@ -109,7 +109,6 @@ export function DataGrid<T>({
   const [hiddenCols, setHiddenCols] = useState<Record<string, boolean>>({});
   const [openColMenu, setOpenColMenu] = useState<{ key: string; trigger: HTMLButtonElement } | null>(null);
   const colMenuId = useId();
-  const gridViewportRef = useRef<HTMLDivElement | null>(null);
   const colMenuRef = useRef<HTMLDivElement | null>(null);
 
   const dismissColumnMenu = () => {
@@ -117,73 +116,9 @@ export function DataGrid<T>({
     setOpenColMenu(null);
   };
 
-  useLayoutEffect(() => {
-    const menu = colMenuRef.current;
-    const gridViewport = gridViewportRef.current;
-    if (!openColMenu || !menu || !gridViewport) return;
-
-    const { trigger } = openColMenu;
-    const visualViewport = window.visualViewport;
-
-    const positionMenu = () => {
-      const anchor = trigger.getBoundingClientRect();
-      const grid = gridViewport.getBoundingClientRect();
-      const viewLeft = visualViewport?.offsetLeft ?? 0;
-      const viewTop = visualViewport?.offsetTop ?? 0;
-      const viewRight = viewLeft + (visualViewport?.width ?? window.innerWidth);
-      const viewBottom = viewTop + (visualViewport?.height ?? window.innerHeight);
-      if (
-        !trigger.isConnected ||
-        anchor.right <= Math.max(grid.left, viewLeft) ||
-        anchor.left >= Math.min(grid.right, viewRight) ||
-        anchor.bottom <= Math.max(grid.top, viewTop) ||
-        anchor.top >= Math.min(grid.bottom, viewBottom)
-      ) {
-        setOpenColMenu(null);
-        return;
-      }
-
-      const gutter = 8;
-      const width = Math.max(0, Math.min(256, viewRight - viewLeft - gutter * 2));
-      const desiredLeft = isAr ? anchor.right - width : anchor.left;
-      const left = Math.max(viewLeft + gutter, Math.min(desiredLeft, viewRight - width - gutter));
-      const below = viewBottom - anchor.bottom - gutter * 2;
-      const above = anchor.top - viewTop - gutter * 2;
-      const openAbove = below < menu.scrollHeight && above > below;
-
-      menu.style.width = `${width}px`;
-      menu.style.left = `${left}px`;
-      menu.style.maxHeight = `${Math.max(0, openAbove ? above : below)}px`;
-      menu.style.top = openAbove ? "auto" : `${anchor.bottom + gutter}px`;
-      menu.style.bottom = openAbove ? `${window.innerHeight - anchor.top + gutter}px` : "auto";
-    };
-
-    const handleOutside = (event: Event) => {
-      const target = event.target;
-      if (target instanceof Node && !menu.contains(target) && !trigger.contains(target)) {
-        setOpenColMenu(null);
-      }
-    };
-
-    menu.style.width = "256px";
-    positionMenu();
-    menu.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
-    document.addEventListener("pointerdown", handleOutside);
-    document.addEventListener("focusin", handleOutside);
-    window.addEventListener("scroll", positionMenu, true);
-    window.addEventListener("resize", positionMenu);
-    visualViewport?.addEventListener("resize", positionMenu);
-    visualViewport?.addEventListener("scroll", positionMenu);
-
-    return () => {
-      document.removeEventListener("pointerdown", handleOutside);
-      document.removeEventListener("focusin", handleOutside);
-      window.removeEventListener("scroll", positionMenu, true);
-      window.removeEventListener("resize", positionMenu);
-      visualViewport?.removeEventListener("resize", positionMenu);
-      visualViewport?.removeEventListener("scroll", positionMenu);
-    };
-  }, [openColMenu, isAr]);
+  useEffect(() => {
+    if (openColMenu) colMenuRef.current?.querySelector("input")?.focus();
+  }, [openColMenu]);
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenCols[c.key]),
@@ -213,7 +148,7 @@ export function DataGrid<T>({
   }, [visibleColumns]);
 
   const processedRows = useMemo(() => {
-    const q = quickSearch.trim().toLowerCase();
+    const q = toWesternDigits(quickSearch.trim()).toLowerCase();
 
     const filtered = data.filter((row, idx) => {
       // Quick search across all columns with accessors
@@ -221,14 +156,14 @@ export function DataGrid<T>({
         const matchesAny = columns.some((col) => {
           if (!col.accessor) return false;
           const v = col.accessor(row, idx);
-          return v !== null && v !== undefined && String(v).toLowerCase().includes(q);
+          return v !== null && v !== undefined && toWesternDigits(String(v)).toLowerCase().includes(q);
         });
         if (!matchesAny) return false;
       }
 
       // Per-column filters
       for (const col of columns) {
-        const textVal = (colFilters[col.key] || "").trim();
+        const textVal = toWesternDigits((colFilters[col.key] || "").trim());
         const optVal = colOptionFilters[col.key] ?? col.defaultFilterOption ?? "all";
         const hasOptFilter = Boolean(col.filterOptions && optVal !== (col.defaultFilterOption ?? "all"));
 
@@ -238,7 +173,7 @@ export function DataGrid<T>({
           if (!col.filterFn(row, textVal, optVal)) return false;
         } else if (textVal && col.accessor) {
           const raw = col.accessor(row, idx);
-          const str = raw !== null && raw !== undefined ? String(raw).toLowerCase() : "";
+          const str = raw !== null && raw !== undefined ? toWesternDigits(String(raw)).toLowerCase() : "";
           if (!str.includes(textVal.toLowerCase())) return false;
         }
       }
@@ -301,6 +236,145 @@ export function DataGrid<T>({
     return "justify-start text-start";
   };
 
+  const openColumn = visibleColumns.find((col) => col.key === openColMenu?.key);
+
+  const renderColumnFilters = (col: DataGridColumn<T>) => {
+    const isSorted = sortCol === col.key;
+    const canSort = col.sortable !== false && Boolean(col.accessor);
+    const filterText = colFilters[col.key] || "";
+    const optVal = colOptionFilters[col.key] ?? col.defaultFilterOption ?? "all";
+    const isFiltered = Boolean(filterText.trim()) ||
+      Boolean(col.filterOptions && optVal !== (col.defaultFilterOption ?? "all"));
+
+    return (
+      <div
+        ref={colMenuRef}
+        dir={direction}
+        id={colMenuId}
+        role="region"
+        aria-labelledby={`${colMenuId}-title`}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.stopPropagation();
+            dismissColumnMenu();
+          }
+        }}
+        className="no-print space-y-2 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-elevated)] p-3 text-start text-xs"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--shell-border)] pb-1.5">
+          <span id={`${colMenuId}-title`} className="min-w-0 break-words font-semibold text-[var(--shell-text)]">
+            {col.headerLabel ||
+              (typeof col.header === "string" ? col.header : col.key)}
+          </span>
+          <button
+            type="button"
+            onClick={dismissColumnMenu}
+            aria-label={isAr ? "إغلاق" : "Close"}
+            className="ms-2 shrink-0 rounded p-1.5 hover:bg-[var(--shell-hover)] text-[var(--shell-text-muted)]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {canSort && (
+          <div className="flex gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setSortCol(col.key);
+                setSortDir("asc");
+                dismissColumnMenu();
+              }}
+              className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-[11px] font-medium ${
+                isSorted && sortDir === "asc"
+                  ? "border-indigo-500 bg-indigo-600 text-white"
+                  : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
+              }`}
+            >
+              <ArrowUp className="h-3 w-3 shrink-0" /> {isAr ? "تصاعدي" : "Ascending"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSortCol(col.key);
+                setSortDir("desc");
+                dismissColumnMenu();
+              }}
+              className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-[11px] font-medium ${
+                isSorted && sortDir === "desc"
+                  ? "border-indigo-500 bg-indigo-600 text-white"
+                  : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
+              }`}
+            >
+              <ArrowDown className="h-3 w-3 shrink-0" /> {isAr ? "تنازلي" : "Descending"}
+            </button>
+          </div>
+        )}
+
+        <input
+          type="text"
+          value={filterText}
+          onChange={(e) => {
+            setColFilters((prev) => ({
+              ...prev,
+              [col.key]: e.target.value,
+            }));
+          }}
+          placeholder={
+            isAr ? "تصفية القيم..." : "Filter column..."
+          }
+          aria-label={isAr ? "تصفية القيم" : "Filter column"}
+          className="app-shell-bare-input w-full rounded-lg border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-2.5 py-1.5 text-xs text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
+        />
+
+        {col.filterOptions && (
+          <div className="flex flex-wrap gap-1 pt-0.5">
+            {col.filterOptions.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  setColOptionFilters((prev) => ({
+                    ...prev,
+                    [col.key]: opt.value,
+                  }));
+                }}
+                aria-pressed={optVal === opt.value}
+                className={`flex-1 px-2 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+                  optVal === opt.value
+                    ? "border-indigo-500 bg-indigo-600 text-white"
+                    : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {(isFiltered || isSorted) && (
+          <button
+            type="button"
+            onClick={() => {
+              setColFilters((prev) => ({ ...prev, [col.key]: "" }));
+              if (col.filterOptions) {
+                setColOptionFilters((prev) => ({
+                  ...prev,
+                  [col.key]: col.defaultFilterOption ?? "all",
+                }));
+              }
+              if (isSorted) setSortCol(null);
+              dismissColumnMenu();
+            }}
+            className="w-full py-1 rounded-lg text-[11px] font-medium text-red-400 hover:bg-red-500/10"
+          >
+            {isAr ? "مسح" : "Clear"}
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div dir={direction} className="space-y-3">
       {/* DataGrid Toolbar (only shown when searchable, toolbarActions, or active filters/sort) */}
@@ -354,10 +428,11 @@ export function DataGrid<T>({
         </div>
       )}
 
+      {openColumn && renderColumnFilters(openColumn)}
+
       {/* Main DataGrid Viewport — scrollable within full page height */}
       <div
         id={printId}
-        ref={gridViewportRef}
         className={`data-grid-viewport shell-scroll print:max-h-none print:overflow-visible print:border-0 ${
           cardsOnSmallScreens
             ? "lg:max-h-[calc(100dvh-260px)] lg:overflow-auto lg:border lg:border-[var(--data-grid-border)] lg:bg-[var(--shell-elevated)]"
@@ -459,142 +534,13 @@ export function DataGrid<T>({
                       }`}
                       aria-expanded={isMenuOpen}
                       aria-controls={isMenuOpen ? colMenuId : undefined}
-                      aria-haspopup="dialog"
                       title={isAr ? "تصفية وترتيب" : "Filter & Sort"}
                     >
                       <Filter className="h-3 w-3" />
                     </button>
                   )}
 
-                  {isMenuOpen && createPortal(
-                    <div
-                      ref={colMenuRef}
-                      dir={direction}
-                      id={colMenuId}
-                      role="dialog"
-                      aria-labelledby={`${colMenuId}-title`}
-                      onKeyDown={(event) => {
-                        if (event.key === "Escape") {
-                          event.stopPropagation();
-                          dismissColumnMenu();
-                        }
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                      className="app-shell-popover no-print fixed z-50 space-y-2 overflow-y-auto overscroll-contain rounded-xl p-2.5 text-start text-xs font-normal normal-case tracking-normal"
-                    >
-                      <div className="flex items-center justify-between border-b border-[var(--shell-border)] pb-1.5">
-                        <span id={`${colMenuId}-title`} className="min-w-0 break-words font-semibold text-[var(--shell-text)]">
-                          {col.headerLabel ||
-                            (typeof col.header === "string" ? col.header : col.key)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={dismissColumnMenu}
-                          aria-label={isAr ? "إغلاق" : "Close"}
-                          className="ms-2 shrink-0 rounded p-1.5 hover:bg-[var(--shell-hover)] text-[var(--shell-text-muted)]"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
 
-                      {canSort && (
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSortCol(col.key);
-                              setSortDir("asc");
-                              dismissColumnMenu();
-                            }}
-                            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-[11px] font-medium ${
-                              isSorted && sortDir === "asc"
-                                ? "border-indigo-500 bg-indigo-600 text-white"
-                                : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
-                            }`}
-                          >
-                            <ArrowUp className="h-3 w-3 shrink-0" /> {isAr ? "تصاعدي" : "Ascending"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSortCol(col.key);
-                              setSortDir("desc");
-                              dismissColumnMenu();
-                            }}
-                            className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg border text-[11px] font-medium ${
-                              isSorted && sortDir === "desc"
-                                ? "border-indigo-500 bg-indigo-600 text-white"
-                                : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
-                            }`}
-                          >
-                            <ArrowDown className="h-3 w-3 shrink-0" /> {isAr ? "تنازلي" : "Descending"}
-                          </button>
-                        </div>
-                      )}
-
-                      <input
-                        type="text"
-                        value={filterText}
-                        onChange={(e) => {
-                          setColFilters((prev) => ({
-                            ...prev,
-                            [col.key]: e.target.value,
-                          }));
-                        }}
-                        placeholder={
-                          isAr ? "تصفية القيم..." : "Filter column..."
-                        }
-                        aria-label={isAr ? "تصفية القيم" : "Filter column"}
-                        className="app-shell-bare-input w-full rounded-lg border border-[var(--shell-border)] bg-[var(--shell-workspace)] px-2.5 py-1.5 text-xs text-[var(--shell-text)] focus:outline-none focus:border-indigo-500"
-                      />
-
-                      {col.filterOptions && (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {col.filterOptions.map((opt) => (
-                            <button
-                              key={opt.value}
-                              type="button"
-                              onClick={() => {
-                                setColOptionFilters((prev) => ({
-                                  ...prev,
-                                  [col.key]: opt.value,
-                                }));
-                              }}
-                              aria-pressed={optVal === opt.value}
-                              className={`flex-1 px-2 py-1 rounded-lg text-xs font-semibold border transition-colors ${
-                                optVal === opt.value
-                                  ? "border-indigo-500 bg-indigo-600 text-white"
-                                  : "border-[var(--shell-border)] hover:bg-[var(--shell-hover)]"
-                              }`}
-                            >
-                              {opt.label}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-
-                      {(isFiltered || isSorted) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setColFilters((prev) => ({ ...prev, [col.key]: "" }));
-                            if (col.filterOptions) {
-                              setColOptionFilters((prev) => ({
-                                ...prev,
-                                [col.key]: col.defaultFilterOption ?? "all",
-                              }));
-                            }
-                            if (isSorted) setSortCol(null);
-                            setOpenColMenu(null);
-                          }}
-                          className="w-full py-1 rounded-lg text-[11px] font-medium text-red-400 hover:bg-red-500/10"
-                        >
-                          {isAr ? "مسح" : "Clear"}
-                        </button>
-                      )}
-                    </div>,
-                    document.body,
-                  )}
                 </div>
               );
             })}

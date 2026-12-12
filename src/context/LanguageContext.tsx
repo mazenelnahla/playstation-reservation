@@ -1,7 +1,18 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { toArabicIndicDigits } from "../lib/digits";
+import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { appConfig } from "../config/appConfig";
 
 export type Language = "en" | "ar";
+
+export function getSavedLanguage(): Language | null {
+  const saved = localStorage.getItem("language");
+  return saved === "en" || saved === "ar" ? saved : null;
+}
+
+export function applyDocumentLanguage(language: Language) {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+}
 
 export const translations = {
   en: {
@@ -470,20 +481,31 @@ interface LanguageContextType {
   toggleLanguage: () => void;
   t: (key: TranslationKey) => string;
   isRtl: boolean;
+  useHindiDigits: boolean;
+  setUseHindiDigits: (enabled: boolean) => void;
+  formatDigits: (value: string | number) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem("language");
-    return (saved === "ar" || saved === "en") ? saved : "en";
-  });
+  const [language, setLanguageState] = useState<Language>(() => getSavedLanguage() ?? "en");
+
+  const [useHindiDigits, setUseHindiDigits] = useState(
+    () => localStorage.getItem("useHindiDigits") === "true"
+  );
+  const formatDigits = useCallback((value: string | number) => {
+    const text = String(value);
+    return language === "ar" && useHindiDigits ? toArabicIndicDigits(text) : text;
+  }, [language, useHindiDigits]);
+
+  useEffect(() => {
+    localStorage.setItem("useHindiDigits", String(useHindiDigits));
+  }, [useHindiDigits]);
 
   useEffect(() => {
     localStorage.setItem("language", language);
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+    applyDocumentLanguage(language);
     document.title = language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
   }, [language]);
 
@@ -498,13 +520,13 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const t = (key: TranslationKey): string => {
     if (key === "appName") return language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
     if (key === "footerCopyright") return language === "ar" ? appConfig.copyrightTextAr || appConfig.copyrightText : appConfig.copyrightText;
-    return translations[language][key] || translations.en[key] || key;
+    return formatDigits(translations[language][key] || translations.en[key] || key);
   };
 
   const isRtl = language === "ar";
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, isRtl }}>
+    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, isRtl, useHindiDigits, setUseHindiDigits, formatDigits }}>
       {children}
     </LanguageContext.Provider>
   );

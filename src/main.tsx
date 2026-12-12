@@ -4,6 +4,7 @@ import HomePage from "./Home";
 import AdminPage from "./Admin";
 import Login from "./Login";
 import VenueSetup from "./components/VenueSetup";
+import LanguageSelection from "./components/LanguageSelection";
 import { applyVenueBranding } from "./config/appConfig";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./index.css";
@@ -50,7 +51,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return children;
 }
 
-import { LanguageProvider } from "./context/LanguageContext";
+import { applyDocumentLanguage, getSavedLanguage, LanguageProvider, type Language } from "./context/LanguageContext";
 
 // Login Wrapper to handle Theme toggle on login page
 function LoginWrapper() {
@@ -133,23 +134,41 @@ function renderApp() {
   );
 }
 
-async function boot() {
+async function boot(language: Language) {
+  applyDocumentLanguage(language);
+  const isArabic = language === "ar";
   try {
     const response = await fetch("/api/setup");
     if (!response.ok && response.status !== 404) throw new Error("Setup status unavailable");
     if (response.ok && response.headers.get("content-type")?.includes("application/json")) {
       const { venue, needsAdmin } = await response.json();
       if (!venue) {
-        document.title = "Venue setup";
-        root.render(<VenueSetup needsAdmin={needsAdmin} />);
+        document.title = isArabic ? "إعداد المكان" : "Venue setup";
+        root.render(<VenueSetup needsAdmin={needsAdmin} language={language} />);
         return;
       }
       applyVenueBranding(venue);
     }
     renderApp();
   } catch {
-    root.render(<main className="p-6"><p>Could not load the app.</p><button onClick={() => window.location.reload()}>Retry</button></main>);
+    root.render(
+      <main className="p-6">
+        <p>{isArabic ? "تعذّر تحميل التطبيق." : "Could not load the app."}</p>
+        <button onClick={() => window.location.reload()}>{isArabic ? "إعادة المحاولة" : "Retry"}</button>
+      </main>,
+    );
   }
 }
 
-void boot();
+const savedLanguage = getSavedLanguage();
+if (savedLanguage) {
+  void boot(savedLanguage);
+} else {
+  root.render(
+    <LanguageSelection onSelect={(language) => {
+      if (getSavedLanguage()) return;
+      localStorage.setItem("language", language);
+      void boot(language);
+    }} />,
+  );
+}

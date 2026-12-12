@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { LogIn, Mail, Lock, AlertCircle, CheckCircle, Loader, Sun, Moon, Globe } from "lucide-react";
-import Button from "./components/ui/Button";
 import { useLanguage } from "./context/LanguageContext";
 import { AppLogo } from "./config/appConfig";
 
@@ -99,57 +98,47 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
 
   return (
     <div
-      className="fixed inset-0 w-full h-[100dvh] flex items-center justify-center p-3 overflow-hidden"
+      className="w-full min-h-dvh flex items-center justify-center p-3"
       style={{
         background: isLight
           ? "linear-gradient(160deg, #f7f4ee 0%, #ede7dc 55%, #e5dfd3 100%)"
           : "linear-gradient(160deg, #100f0e 0%, #171512 52%, #0e0d0c 100%)",
       }}
     >
-      {/* Top Header Control Buttons: Theme & Language Toggles */}
-      <div className="absolute top-4 right-4 z-50 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={toggleLanguage}
-          className="h-9 px-3 rounded-xl bg-slate-800/80 light:bg-white border border-white/10 light:border-slate-300 text-slate-200 light:text-slate-800 text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-slate-700 light:hover:bg-slate-100 transition-all"
-        >
-          <Globe className="w-3.5 h-3.5 text-slate-400 light:text-slate-700" />
-          <span>{t("switchLanguage")}</span>
-        </button>
-
-        {toggleTheme && (
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="w-9 h-9 rounded-xl bg-slate-800/80 light:bg-white border border-white/10 light:border-slate-300 text-slate-200 light:text-slate-800 flex items-center justify-center shadow-sm hover:bg-slate-700 light:hover:bg-slate-100 transition-all"
-            title="Toggle Theme"
-          >
-            {theme === "dark" ? (
-              <Sun className="w-4 h-4 text-amber-400" />
-            ) : (
-              <Moon className="w-4 h-4 text-indigo-600" />
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Background decoration */}
-      <div className="hidden sm:block fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 light:opacity-10 animate-pulse"></div>
-        <div
-          className="absolute bottom-0 right-1/4 w-96 h-96 bg-slate-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 light:opacity-10 animate-pulse"
-          style={{ animationDelay: "2s" }}
-        ></div>
-      </div>
-
       <motion.div
-        className="relative z-10 w-full max-w-md"
+        className="w-full max-w-md"
         variants={containerVariants}
         initial="hidden"
         animate="visible"
       >
         {/* Card */}
         <div className="bg-slate-900/90 light:bg-white/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 light:border-slate-300 p-4 sm:p-8 text-slate-100 light:text-slate-900">
+          <div className="mb-3 flex justify-end items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className="h-9 px-3 rounded-xl bg-slate-800/80 light:bg-white border border-white/10 light:border-slate-300 text-slate-200 light:text-slate-800 text-xs font-bold flex items-center gap-1.5 shadow-sm hover:bg-slate-700 light:hover:bg-slate-100 transition-all"
+            >
+              <Globe className="w-3.5 h-3.5 text-slate-400 light:text-slate-700" />
+              <span>{t("switchLanguage")}</span>
+            </button>
+
+            {toggleTheme && (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="w-9 h-9 rounded-xl bg-slate-800/80 light:bg-white border border-white/10 light:border-slate-300 text-slate-200 light:text-slate-800 flex items-center justify-center shadow-sm hover:bg-slate-700 light:hover:bg-slate-100 transition-all"
+                title="Toggle Theme"
+              >
+                {theme === "dark" ? (
+                  <Sun className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Moon className="w-4 h-4 text-indigo-600" />
+                )}
+              </button>
+            )}
+          </div>
+
           {/* Header */}
           <motion.div
             className="text-center mb-3 sm:mb-6"

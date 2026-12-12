@@ -14,7 +14,7 @@ interface StationGridProps {
 }
 
 export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationGridProps) {
-  const { t } = useLanguage();
+  const { t, formatDigits } = useLanguage();
   const [activeReceiptSession, setActiveReceiptSession] = useState<DataRecord | null>(null);
   const [snackSession, setSnackSession] = useState<DataRecord | null>(null);
   const [alertedSessions, setAlertedSessions] = useState<Set<number>>(new Set());
@@ -101,7 +101,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
             </div>
             <div>
               <h4 className="text-sm font-bold text-amber-300 flex items-center gap-1.5">
-                <span> {downDevices.length} Device{downDevices.length === 1 ? "" : "s"} Down for Maintenance</span>
+                <span> {formatDigits(downDevices.length)} Device{downDevices.length === 1 ? "" : "s"} Down for Maintenance</span>
               </h4>
               <p className="text-xs text-amber-200/80">
                 Unavailable for new session assignment:{" "}
@@ -122,7 +122,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
             <h3 className="text-base font-extrabold text-white light:text-slate-900 flex items-center gap-2">
               {t("activeGamingSessions")}
               <span className="text-xs bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800 font-bold px-2.5 py-0.5 rounded-full border border-slate-500/30 light:border-slate-300">
-                {activeSessions.length} {t("activeBadgeText")}
+                {formatDigits(activeSessions.length)} {t("activeBadgeText")}
               </span>
             </h3>
             <p className="text-xs text-slate-400 light:text-slate-500">
@@ -141,7 +141,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                 : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
             }`}
           >
-            <span>{t("allStationsTab")} ({activeSessions.length})</span>
+            <span>{t("allStationsTab")} ({formatDigits(activeSessions.length)})</span>
           </button>
           {availableCategories.map((catName: string) => {
             const count = activeSessions.filter((s) => (s.Device_Type || "").trim() === catName).length;
@@ -156,7 +156,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                 }`}
               >
                 <Tv className="w-3.5 h-3.5" />
-                <span>{catName} ({count})</span>
+                <span>{catName} ({formatDigits(count)})</span>
               </button>
             );
           })}
@@ -215,7 +215,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                   <div className="flex items-center justify-between border-b border-white/10 light:border-slate-200 pb-2 mb-2">
                     <div className="flex items-center gap-2">
                       <div className="w-8 h-8 rounded-lg bg-slate-800 light:bg-slate-100 border border-white/10 light:border-slate-300 flex items-center justify-center text-white light:text-slate-900 font-extrabold text-xs shadow-xs">
-                        #{session.id}
+                        #{formatDigits(session.id)}
                       </div>
                       <div>
                         <h4 className="text-sm font-bold text-white light:text-slate-900 leading-tight">{session.Device_Type}</h4>
@@ -245,7 +245,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                       {isOverdue ? t("overdueDelayLabel") : t("timeRemainingLabel")}
                     </span>
                     <div className={`text-2xl font-black font-mono tracking-widest ${isOverdue ? "text-red-400 light:text-red-700 animate-pulse" : isWarning5Mins ? "text-amber-400 light:text-amber-800" : "text-slate-400 light:text-slate-800"}`}>
-                      {isOverdue ? `+ ${formattedTimer}` : formattedTimer}
+                      {formatDigits(isOverdue ? `+ ${formattedTimer}` : formattedTimer)}
                     </div>
                   </div>
                 </div>

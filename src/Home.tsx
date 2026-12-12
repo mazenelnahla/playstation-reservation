@@ -6,7 +6,7 @@ import { load, updateRecord, DataRecord } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
 
 export default function HomePage() {
-  const { t, language } = useLanguage();
+  const { t, language, formatDigits } = useLanguage();
   const isAr = language === "ar";
   const username = localStorage.getItem("username") || "";
   const hour = new Date().getHours();
@@ -108,7 +108,7 @@ export default function HomePage() {
               <Icon size={17} aria-hidden="true" />
               {label}
             </dt>
-            <dd>{value}</dd>
+            <dd>{formatDigits(value)}</dd>
           </div>
         ))}
       </dl>

@@ -8,7 +8,7 @@ export function openLicenseDialog() {
 
 export interface LicenseStatus {
   licensed: boolean;
-  status: "active" | "expired" | "missing";
+  status: "active" | "expired" | "missing" | "tampered";
   machineId: string;
   planName?: string;
   customerName?: string;
@@ -18,7 +18,7 @@ export interface LicenseStatus {
 }
 
 export function LicenseGuard({ children }: { children: React.ReactNode }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [status, setStatus] = useState<LicenseStatus | null>(null);
   const [licenseKey, setLicenseKey] = useState("");
   const [selectedPlan, setSelectedPlan] = useState<"Weekly" | "Monthly" | "Yearly">("Monthly");
@@ -27,6 +27,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
   const [copied, setCopied] = useState(false);
   const [copiedRequest, setCopiedRequest] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [acknowledgedTampering, setAcknowledgedTampering] = useState(false);
 
   useEffect(() => {
     const handler = () => setShowModal(true);
@@ -39,6 +40,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/license/status");
       const data = await res.json();
       setStatus(data);
+      setAcknowledgedTampering(false);
       setLicenseKey("");
       setShowModal(false);
     } catch {
@@ -53,6 +55,30 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     checkLicense();
   }, [checkLicense]);
+
+  useEffect(() => {
+    if (!status?.licensed) return;
+
+    const controller = new AbortController();
+    async function refreshLicense() {
+      try {
+        const res = await fetch("/api/license/status", { signal: controller.signal });
+        if (!res.ok) return;
+        const latest: LicenseStatus = await res.json();
+        if (!controller.signal.aborted && latest.licensed === false) {
+          setStatus(current => current === status ? latest : current);
+        }
+      } catch {
+        // The server still checks the license on every protected request.
+      }
+    }
+
+    const interval = window.setInterval(refreshLicense, 2000);
+    return () => {
+      window.clearInterval(interval);
+      controller.abort();
+    };
+  }, [status]);
 
   const handleCopyMachineId = async () => {
     if (!status?.machineId) return;
@@ -100,6 +126,7 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
         return;
       }
       setStatus(data);
+      setAcknowledgedTampering(false);
       setLicenseKey("");
       setShowModal(false);
     } catch {
@@ -119,6 +146,30 @@ export function LicenseGuard({ children }: { children: React.ReactNode }) {
 
   if (status.licensed && !showModal) {
     return <>{children}</>;
+  }
+
+  if (status.status === "tampered" && !acknowledgedTampering) {
+    const isArabic = language === "ar";
+    return (
+      <main className="min-h-screen bg-[#f5f3ee] text-stone-900 flex items-center justify-center p-4 font-sans">
+        <section className="w-full max-w-md rounded-2xl border border-stone-200 bg-white shadow-xl p-5 space-y-4">
+          <ShieldAlert className="h-6 w-6 text-amber-700" aria-hidden="true" />
+          <h1 className="text-xl font-semibold">{isArabic ? "تم حظر الترخيص" : "License Blocked"}</h1>
+          <p className="text-sm text-stone-600">
+            {isArabic
+              ? "تم اكتشاف تلاعب غير مصرح به في الترخيص. تم حظر ترخيصك. يرجى التواصل مع البائع."
+              : "Unauthorized license tampering was detected. Your license has been blocked. Contact the seller."}
+          </p>
+          <button
+            type="button"
+            onClick={() => setAcknowledgedTampering(true)}
+            className="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white"
+          >
+            {isArabic ? "حسنًا، فهمت" : "Okay, I understand"}
+          </button>
+        </section>
+      </main>
+    );
   }
 
   const isExpired = status.status === "expired";

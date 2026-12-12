@@ -10,6 +10,12 @@ export function licenseGuardMiddleware(req, res, next) {
 
   try {
     const status = getLicenseStatus();
+    if (status.status === "tampered") {
+      return res.status(402).json({
+        error: "Unauthorized license tampering was detected. Your license has been blocked. Contact the seller.",
+        code: "LICENSE_TAMPERED",
+      });
+    }
     if (!status.licensed) {
       return res.status(402).json({
         error:
