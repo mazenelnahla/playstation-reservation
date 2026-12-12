@@ -1,104 +1,108 @@
-# 🎮 PlayStation Lounge & Reservation Management System
+# PlayStation Lounge
 
-A full-featured, professional management and point-of-sale system built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, and an **Express / SQLite backend** (with **Electron** desktop support), designed specifically for PlayStation gaming halls, lounges, and gaming cafes.
+Run a gaming lounge from one dashboard. Staff can start timed sessions, add café orders, track overdue stations, and print itemized receipts. Administrators manage staff accounts, station categories, hourly rates, and overtime pricing.
 
----
+The app runs in a browser or as a Windows desktop application. It supports English and right-to-left Arabic, optional Arabic-Indic numerals, and light and dark themes.
 
-## 🖼️ Application Screenshots
+[Product tour](#product-tour) · [Local development](#local-development) · [Windows installer](#windows-x64-installer) · [Subscription licenses](#subscription-licenses)
 
-### 📊 Live Gaming Lounge Dashboard
-![Gaming Lounge Dashboard](./screenshots/dashboard.png)
+![Dashboard showing six live sessions, a five-minute warning, an overdue station, and daily revenue](screenshots/dashboard.png)
 
-### 📈 Records & Printable Landscape Analytics
-![Records & Analytics](./screenshots/reports.png)
+## Product tour
 
----
+These screenshots were captured in Chrome from the production build using a fictional venue and sample records. Expand a section to see the full screen.
 
-## ✨ Key Features
+<details>
+<summary><strong>Session alerts and checkout</strong></summary>
 
-- **🎮 Real-Time Active Sessions Tracker**:
-  - Live per-second countdown timers.
-  - Audio and visual alerts when 5 minutes remain.
-  - Automatic overdue detection and customizable delay penalty calculations.
+The notification bell lists overdue sessions first. Staff can mute the chime or enable browser notifications. At checkout, review the time charge, overtime, and café items before printing the receipt or ending the session.
 
-- **🍿 Snacks, Drinks & Orders System**:
-  - Attach snacks and cafeteria items directly to active sessions or sales logs.
-  - Track order quantities, itemized totals, and session receipts.
+<p align="center">
+  <img src="screenshots/mobile.png" width="265" alt="Mobile alerts showing one overdue station and another with three minutes left">
+</p>
 
-- **🏷️ Dynamic Station & Device Management**:
-  - Full support for PS5, PS4, VIP Rooms, VR, and custom station categories.
-  - Custom hourly rates per device type with admin configuration.
+![Checkout for a VIP room with two iced coffees, water, and a total of 160 EGP](screenshots/receipt.png)
 
-- **🔧 Maintenance & Device Status Tracking**:
-  - Log station repairs, technician notes, maintenance costs, and active device tracking.
+</details>
 
-- **📄 Printable Receipts & Landscape Reports**:
-  - Detailed session receipt modals with Arabic/English print styles.
-  - Export custom-filtered session logs and records to A4 landscape reports ready for printing.
+<details>
+<summary><strong>Finance and session history</strong></summary>
 
-- **🌐 Multilingual & Theme Support**:
-  - Full Arabic (RTL) & English (LTR) language toggle.
-  - Dark & Light theme switcher.
+Choose a reporting month, inspect revenue by staff member, or search for a customer or station. Open a column filter to sort or narrow the results.
 
-- **💾 Dual Storage & Desktop Support**:
-  - Express + SQLite (`better-sqlite3`) backend for persistence.
-  - Desktop-ready with **Electron** packaging support.
+![Finance and History with daily and monthly totals above the session archive](screenshots/reports.png)
 
----
+</details>
 
-## 🛠️ Tech Stack
+<details>
+<summary><strong>Station setup and pricing</strong></summary>
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide React
-- **Backend / DB**: Node.js, Express, SQLite3 (`better-sqlite3`)
-- **Desktop**: Electron, Electron Builder
-- **Utilities**: `date-fns`, `uuid`, `clsx`, `tailwind-merge`
+Add a station, assign a category, and set the hourly charge. Overtime can use the hourly rate divided by 60, a fixed amount per minute, or a multiplier.
 
----
+![Admin settings with eight stations, four hourly rates, and the overtime pricing selector](screenshots/admin.png)
 
-## 🚀 Getting Started
+</details>
 
-### 1. Install Dependencies
+<details>
+<summary><strong>Equipment maintenance</strong></summary>
 
-```bash
-npm install
-```
+Record a repair, its cost, and the affected device. Use the Status column to switch between all, down, and fixed devices.
 
-### 2. Run Application (Full Stack: Client + Server)
+![Maintenance dashboard with repair expenses, device status, and repair notes](screenshots/maintenance.png)
 
-```bash
+</details>
+
+<details>
+<summary><strong>Arabic interface</strong></summary>
+
+Choose Arabic in Profile Settings to move navigation to the right. The optional numeral setting changes how counts, timers, and prices appear.
+
+![Arabic dashboard in light mode with right-to-left navigation and Arabic-Indic numerals](screenshots/arabic.png)
+
+</details>
+
+## Local development
+
+Use Node.js 24 and npm. The React and TypeScript client runs on Vite. The Express API stores data in SQLite using `better-sqlite3`.
+
+From the repository root, install the locked dependencies and start both services on macOS or Linux.
+
+```sh
+npm ci
 npm start
-# or
-npm run dev:full
 ```
 
-- **Client**: Runs on `http://localhost:5173`
-- **Server**: Runs on `http://localhost:5000`
+On Windows, run `npm run server` and `npm run dev` in separate terminals after installation. Open [localhost:5173](http://localhost:5173). Vite forwards `/api` requests to the [Express server](http://localhost:3001).
 
-### Additional Scripts
+- **First run** — Select a language and activate the installation with a valid subscription. On an empty development database, the server prints the initial administrator credentials in its terminal. Change the password in Profile Settings.
+- **Data location** — Development uses `data/` by default. Set `PLAYSTATION_DATA_DIR` before starting the server to use a separate directory.
+- **Ports** — If you change the API port using `PORT`, update the proxy target in [vite.config.ts](vite.config.ts) as well.
 
-- `npm start` / `npm run start` — Launch both the Express server & Vite client concurrently
-- `npm run dev:full` — Launch both backend & frontend servers
-- `npm run dev` — Launch Vite development server only
-- `npm run server` — Launch Express backend server only
-- `npm run electron:dev` — Launch with Electron desktop wrapper in development
-- `npm run build` — Build web production bundle
-- `npm run electron:build` — Build the Windows x64 installer
-
----
-
-## 📄 License
-
-This project is open source and available under the [MIT License](LICENSE).
+| Command | Purpose |
+| --- | --- |
+| `npm run server` | Start the Express API only |
+| `npm run dev` | Start the Vite client only |
+| `npm run electron` | Open the desktop shell while both development services are running |
+| `npx tsc --noEmit` | Check TypeScript without generating files |
+| `npm run build` | Build the web client into `dist/` |
+| `npm run electron:build` | Build the Windows x64 installer into `release/` |
 
 ## Windows x64 installer
 
-Run `npm ci` and `npm run electron:build` on the build machine. Distribute `release/PlayStation-Lounge-Setup-0.0.2-x64.exe` to customers. It includes the desktop runtime, local server, and Windows x64 SQLite binary. Leave the launch option selected on the installer’s Finish screen to open venue setup. Enter the venue name in English and Arabic, choose an optional PNG, JPEG, or ICO image, and create the initial administrator username and password. After saving, use the app’s request code to obtain a license, then sign in with the credentials you chose. Existing installations with an administrator keep their existing accounts and only ask for branding if it has not been configured.
+1. On the build machine, run `npm ci` followed by `npm run electron:build`.
+2. Distribute `release/PlayStation-Lounge-Setup-<version>-x64.exe`. The installer includes Electron, the local server, and SQLite.
+3. Launch the app and enter the venue name in English and Arabic. Optionally select a PNG, JPEG, or ICO logo. Create the first administrator account if prompted. Existing installations retain their accounts.
+4. Select a subscription plan, send the request code to the seller, and enter the returned license key. Sign in with the administrator account.
 
-The installed app stores its database and machine ID under `%APPDATA%\PlayStation Lounge\data`. For a previous development installation, copy the existing `data.db` and `machine.id` there while the app is closed to retain records and machine-bound licenses.
+Administrators can later change both names under **Admin settings → System & License → App name**. Enter the administrator password to save.
 
-Uninstalling with the current installer’s uninstaller deletes the current Windows user’s local app data, including records, accounts, venue branding, and license data. Back up the data folder before uninstalling if you need to keep it. Installing an update preserves this data.
+Closing the Windows app window keeps session alerts running in the notification area. Double-click the tray icon to reopen it. Choose **Close app** from the tray menu or taskbar Jump List to exit completely.
 
-Closing the Windows app window sends it to the notification area, where session alerts continue. Double-click its tray icon to reopen it. Use **Close app** in the tray menu or the taskbar Jump List to exit completely. Windows also displays its own **Close window** menu item, which hides the window like the title-bar close button.
+### Backups and updates
+
+> **Back up before uninstalling.** The Windows uninstaller deletes the current user's app data, including accounts, records, branding, and subscription information. Installing an update preserves the data.
+
+Exit the app completely and copy the entire `%APPDATA%\PlayStation Lounge\data` folder to a safe location. To move a previous development installation to the desktop app on the same machine, retain both `data.db` and `machine.id`. Back up the destination folder before replacing files.
 
 ## Subscription licenses
 
