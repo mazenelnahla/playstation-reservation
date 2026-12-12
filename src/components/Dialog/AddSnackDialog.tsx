@@ -1,3 +1,4 @@
+import { useLanguage } from "../../context/LanguageContext";
 import React, { useState, useEffect } from "react";
 import Button from "../ui/Button";
 import Input from "../ui/Input";
@@ -30,6 +31,7 @@ export default function AddSnackDialog({
   session,
   onOrdersUpdated,
 }: AddSnackDialogProps) {
+  const { formatDigits } = useLanguage();
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<SessionOrder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -170,7 +172,7 @@ export default function AddSnackDialog({
                     Drinks & Snacks Bar (Coffee Net)
                   </DialogTitle>
                   <DialogDescription className="text-sm text-slate-400 light:text-slate-600">
-                    Station: <strong className="text-emerald-400 light:text-emerald-700">{session.Device_Type} ({session.VendorName})</strong> | Customer: <strong className="text-white light:text-slate-900">{session.CustomerName}</strong>
+                    Station: <strong className="text-slate-400 light:text-slate-700">{session.Device_Type} ({session.VendorName})</strong> | Customer: <strong className="text-white light:text-slate-900">{session.CustomerName}</strong>
                   </DialogDescription>
                 </div>
               </div>
@@ -224,9 +226,9 @@ export default function AddSnackDialog({
                           onChange={(e) => setNewItemCategory(e.target.value)}
                           className="w-full h-8 text-xs bg-slate-800 light:bg-slate-50 border border-white/10 light:border-slate-300 rounded-md px-2 text-white light:text-slate-900 outline-none"
                         >
-                          <option value="Beverage" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Beverage ☕</option>
-                          <option value="Snack" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Snack 🥨</option>
-                          <option value="Other" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Other 🛒</option>
+                          <option value="Beverage" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Beverage </option>
+                          <option value="Snack" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Snack </option>
+                          <option value="Other" className="bg-slate-900 light:bg-white text-white light:text-slate-900">Other </option>
                         </select>
                       </div>
                       <div>
@@ -260,7 +262,7 @@ export default function AddSnackDialog({
                       >
                         <div>
                           <div className="text-xs font-bold text-white light:text-slate-900">{item.name}</div>
-                          <div className="text-[11px] text-amber-400 light:text-amber-700 font-semibold">{item.price} EGP</div>
+                          <div className="text-[11px] text-amber-400 light:text-amber-700 font-semibold">{formatDigits(item.price)} EGP</div>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -292,11 +294,11 @@ export default function AddSnackDialog({
               <div>
                 <h4 className="text-sm font-bold text-slate-200 light:text-slate-900 flex items-center justify-between mb-3">
                   <span className="flex items-center gap-2">
-                    <ShoppingBag className="w-4 h-4 text-emerald-400 light:text-emerald-600" />
+                    <ShoppingBag className="w-4 h-4 text-slate-400 light:text-slate-600" />
                     Session Added Items
                   </span>
-                  <span className="text-xs font-semibold bg-emerald-500/20 light:bg-emerald-100 text-emerald-300 light:text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-500/30 light:border-emerald-300">
-                    {orders.length} items
+                  <span className="text-xs font-semibold bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800 px-2 py-0.5 rounded-full border border-slate-500/30 light:border-slate-300">
+                    {formatDigits(orders.length)} items
                   </span>
                 </h4>
 
@@ -319,8 +321,8 @@ export default function AddSnackDialog({
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="min-w-[20px] font-bold text-emerald-400 light:text-emerald-700 text-center text-xs px-0.5">
-                              {order.quantity}x
+                            <span className="min-w-[20px] font-bold text-slate-400 light:text-slate-700 text-center text-xs px-0.5">
+                              {formatDigits(order.quantity)}x
                             </span>
                             <button
                               type="button"
@@ -334,7 +336,7 @@ export default function AddSnackDialog({
                           <span className="font-medium text-slate-200 light:text-slate-900">{order.itemName}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-bold text-emerald-400 light:text-emerald-700">{order.price * order.quantity} EGP</span>
+                          <span className="font-bold text-slate-400 light:text-slate-700">{formatDigits(order.price * order.quantity)} EGP</span>
                           <button
                             type="button"
                             onClick={() => handleDeleteOrder(order.id)}
@@ -354,11 +356,11 @@ export default function AddSnackDialog({
               <div className="border-t border-white/10 light:border-slate-200 pt-3 mt-3">
                 <div className="flex items-center justify-between text-sm font-bold">
                   <span className="text-slate-300 light:text-slate-700">Snacks & Drinks Total:</span>
-                  <span className="text-amber-400 light:text-amber-700 text-base">{ordersTotal} EGP</span>
+                  <span className="text-amber-400 light:text-amber-700 text-base">{formatDigits(ordersTotal)} EGP</span>
                 </div>
                 <Button
                   onClick={() => onOpenChange(false)}
-                  className="w-full mt-3 h-9 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg"
+                  className="w-full mt-3 h-9 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-lg"
                 >
                   Done & Close Bar
                 </Button>

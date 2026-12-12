@@ -74,7 +74,7 @@ const EndSessionDialog: React.FC<EndSessionDialogProps> = ({
         {/* Checkout Notes / Leftover items field */}
         <div className="grid gap-1.5 pt-2 border-t border-white/10">
           <label htmlFor="Notes" className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-            <span>📝 Checkout Notes / Missing & Left Items:</span>
+            <span> Checkout Notes / Missing & Left Items:</span>
           </label>
           <textarea
             id="Notes"

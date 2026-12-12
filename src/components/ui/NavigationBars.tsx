@@ -1,183 +1,328 @@
-import React from "react";
-import { Link, useLocation } from "react-router-dom";
+import { AppLogo } from "../../config/appConfig";
+import React, { useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
-  Menu,
+  Bell,
+  BellOff,
+  CheckCircle2,
+  Clock,
+  ChevronLeft,
+  ChevronRight,
   Gamepad2,
   Globe,
-  Sun,
-  Moon,
-  Shield,
-  LogOut,
-  Archive,
+  Menu,
+  PanelLeft,
+  Search,
   TrendingUp,
-  Wrench,
   User,
-} from "lucide-react";
+  Wrench,
+  X,
+} from "./Icons";
 import { useLanguage } from "../../context/LanguageContext";
-import { AppLogo } from "../../config/appConfig";
+import { getAvatarColorClass } from "../../lib/avatarColors";
+import type { ThemePreference } from "../../lib/theme";
+
+export type ActiveAlertItem = {
+  id: number;
+  stationName: string;
+  customerName: string;
+} & ({ type: "overdue" } | { type: "warning"; remainingMinutes: number });
 
 interface HeaderNavbarProps {
   sidebarOpen: boolean;
-  setSidebarOpen: (open: boolean) => void;
-  theme: "dark" | "light";
-  toggleTheme: () => void;
-  isAdmin: boolean;
+  onToggleCommand: () => void;
+  commandOpen: boolean;
+  onToggleSidebar: () => void;
+  themePreference: ThemePreference;
+  onSelectTheme: (preference: ThemePreference) => void;
   username: string;
   avatarColor: string;
-  colorGradients: Record<string, string>;
-  handleLogout: () => void;
+  alertsEnabled: boolean;
+  onToggleAlerts: () => void;
+  activeAlerts?: ActiveAlertItem[];
 }
 
 export function HeaderNavbar({
   sidebarOpen,
-  setSidebarOpen,
-  theme,
-  toggleTheme,
-  isAdmin,
+  onToggleCommand,
+  commandOpen,
+  onToggleSidebar,
+  themePreference,
+  onSelectTheme,
   username,
   avatarColor,
-  colorGradients,
-  handleLogout,
+  alertsEnabled,
+  onToggleAlerts,
+  activeAlerts = [],
 }: HeaderNavbarProps) {
-  const { language, toggleLanguage, t } = useLanguage();
+  const { language, toggleLanguage, t, isRtl, formatDigits } = useLanguage();
+  const location = useLocation();
+  const isAr = language === "ar";
+
+  const [openSection, setOpenSection] = useState<"alerts" | "account" | null>(null);
+  const notificationsOpen = openSection === "alerts";
+  const accountOpen = openSection === "account";
+  const alertsButton = useRef<HTMLButtonElement>(null);
+  const accountButton = useRef<HTMLButtonElement>(null);
+  const alertCount = activeAlerts.length;
+  const alertLabel = isAr ? "التنبيهات" : "Notifications";
+  const alertCountLabel = isAr
+    ? `التنبيهات النشطة: ${formatDigits(alertCount)}`
+    : `${alertCount} active ${alertCount === 1 ? "alert" : "alerts"}`;
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape" || !openSection) return;
+    setOpenSection(null);
+    (accountOpen ? accountButton : alertsButton).current?.focus();
+  };
+
+  const getCurrentBreadcrumb = (): string => {
+    switch (location.pathname.toLowerCase().replace(/\/$/, "") || "/") {
+      case "/":
+        return t("jobs");
+      case "/reports":
+        return isAr ? "المالية والأرشيف" : "Finance & History";
+      case "/maintenance":
+        return t("maintenanceNav");
+      case "/users":
+        return isAr ? "إدارة المستخدمين" : "Users Management";
+      case "/admin":
+        return t("adminMode");
+      case "/profile":
+        return t("profile");
+      default:
+        return "";
+    }
+  };
+
+  const breadcrumb = getCurrentBreadcrumb();
+  const BreadcrumbSeparator = isRtl ? ChevronLeft : ChevronRight;
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-slate-950/80 backdrop-blur-xl border-b border-emerald-500/20 shadow-2xl">
-      <div className="px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
+    <header onKeyDown={handleKeyDown} className="app-shell-header w-full shrink-0 select-none pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 items-center justify-between gap-2 px-2.5 sm:px-3 lg:h-[var(--shell-topbar-h)]">
+        {/* Left: Sidebar Toggle + Brand + Breadcrumb */}
+        <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-white border border-emerald-500/30 transition-colors flex items-center justify-center shrink-0 shadow-lg"
-            title="Toggle Sidebar"
+            type="button"
+            onClick={onToggleSidebar}
+            className="app-shell-btn grid h-10 w-10 shrink-0 place-items-center rounded-lg lg:h-8 lg:w-8"
+            aria-label={isAr ? "تبديل القائمة" : "Toggle navigation"}
+            aria-expanded={sidebarOpen}
+            title={isAr ? "تبديل القائمة" : "Toggle navigation ([)"}
           >
-            <Menu className="w-5 h-5 text-emerald-400" />
+            <Menu className="h-5 w-5 lg:hidden" />
+            <PanelLeft className="h-4 w-4 hidden lg:block" />
           </button>
-          <Link to="/" className="flex items-center gap-3 group min-w-0">
-            <div className="relative flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
-              <AppLogo />
-            </div>
 
-            <div className="flex flex-col min-w-0">
-              <span className="text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent transition-all truncate">
-                {t("appName")}
-              </span>
-              <span className="hidden sm:flex text-[10px] font-extrabold uppercase tracking-widest text-emerald-400/80 -mt-1 items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                Live Station Manager
+          <NavLink to="/" className="flex items-center gap-2 min-w-0">
+            <AppLogo className="h-5 w-5 shrink-0" iconClassName="h-5 w-5 text-[var(--shell-text)]" />
+            <span className="text-sm font-semibold tracking-tight truncate">
+              {t("appName")}
+            </span>
+          </NavLink>
+
+          {breadcrumb && (
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[var(--shell-text-muted)] min-w-0">
+              <BreadcrumbSeparator className="h-3.5 w-3.5 shrink-0 opacity-60 light:opacity-100" />
+              <span className="font-medium text-[var(--shell-text-secondary)] truncate">
+                {breadcrumb}
               </span>
             </div>
-          </Link>
+          )}
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-3">
-          {isAdmin && (
-            <Link
-              to="/Admin"
-              className="hidden sm:flex items-center gap-2 h-10 px-3.5 rounded-xl bg-slate-800/80 light:bg-white border border-amber-500/40 hover:bg-amber-500/30 light:bg-amber-500 light:text-slate-950 light:border-amber-600 light:hover:bg-amber-600 text-xs font-bold transition-all shrink-0 shadow-sm"
-            >
-              <Shield className="w-4 h-4 text-amber-400 light:text-slate-950" />
-              <span>{t("adminMode")}</span>
-            </Link>
-          )}
-
-          <Link
-            to="/Profile"
-            className="flex items-center gap-1.5 h-9 sm:h-10 px-2 sm:px-3 rounded-xl bg-slate-800/80 light:bg-white hover:bg-slate-700/80 light:hover:bg-slate-100 border border-white/10 light:border-slate-300 transition-all shrink-0 shadow-sm"
-            title={t("profile")}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleCommand}
+            aria-expanded={commandOpen}
+            aria-controls={commandOpen ? "shell-quick-jump" : undefined}
+            className="app-shell-btn flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg sm:h-8 sm:w-8 xl:w-auto xl:px-2.5"
+            aria-label={isAr ? "انتقال سريع" : "Quick jump"}
+            aria-keyshortcuts="Control+K Meta+K"
           >
-            <div
-              className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full avatar-circle flex items-center justify-center font-bold text-[10px] sm:text-xs bg-gradient-to-br ${
-                colorGradients[avatarColor] || colorGradients.blue
-              }`}
-            >
-              <span className="user-avatar-letter" style={{ color: "#ffffff" }}>
-                {username ? username.charAt(0).toUpperCase() : "U"}
+            <Search className="h-[18px] w-[18px]" />
+            <span className="hidden text-xs font-medium xl:inline">{isAr ? "انتقال سريع" : "Quick jump"}</span>
+          </button>
+          <button
+            type="button"
+            ref={alertsButton}
+            onClick={() => setOpenSection(notificationsOpen ? null : "alerts")}
+            data-active={notificationsOpen ? "true" : "false"}
+            className="app-shell-btn relative grid h-9 w-9 place-items-center rounded-lg sm:h-8 sm:w-8"
+            aria-label={alertCount > 0 ? `${alertLabel} · ${alertCountLabel}` : alertLabel}
+            aria-expanded={notificationsOpen}
+            aria-controls={notificationsOpen ? "shell-session-alerts" : undefined}
+          >
+            {alertsEnabled ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
+            {alertCount > 0 && (
+              <span aria-hidden="true" className="absolute end-0 top-0 min-w-4 rounded-full bg-amber-300 px-0.5 text-center text-[10px] font-bold leading-4 text-amber-950">
+                {formatDigits(alertCount > 99 ? "99+" : alertCount)}
               </span>
-            </div>
-            <span className="hidden sm:inline text-sm font-medium text-white light:text-slate-800 max-w-[90px] sm:max-w-[120px] truncate">
-              {username}
-            </span>
-          </Link>
+            )}
+          </button>
 
           <button
-            onClick={handleLogout}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-800/80 light:bg-white hover:bg-red-500/20 light:hover:bg-red-50 text-red-400 light:text-red-600 border border-white/10 light:border-slate-300 transition-all flex items-center justify-center shrink-0 shadow-sm"
-            title={t("logout")}
+            type="button"
+            ref={accountButton}
+            onClick={() => setOpenSection(accountOpen ? null : "account")}
+            data-active={accountOpen}
+            className="app-shell-btn flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg sm:h-8 sm:w-auto sm:px-2"
+            aria-label={isAr ? "خيارات الحساب" : "Account options"}
+            aria-expanded={accountOpen}
+            aria-controls={accountOpen ? "shell-account-options" : undefined}
           >
-            <LogOut className="w-4 h-4 sm:w-5 sm:h-5 text-red-400" />
+            <span className={`user-avatar-letter flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white sm:h-6 sm:w-6 ${getAvatarColorClass(avatarColor)}`}>
+              {(username || "U").charAt(0).toUpperCase()}
+            </span>
+            <span className="hidden max-w-[100px] truncate text-xs font-medium sm:inline">{username}</span>
           </button>
         </div>
       </div>
+
+      {accountOpen && (
+        <section
+          id="shell-account-options"
+          aria-label={isAr ? "خيارات الحساب" : "Account options"}
+          className="flex flex-wrap items-center gap-2 border-t app-shell-divider px-3 py-2"
+        >
+          <Link
+            to="/Profile"
+            onClick={() => setOpenSection(null)}
+            className="app-shell-btn inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm"
+          >
+            <User className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t("profileTitle")}
+          </Link>
+          <button
+            type="button"
+            onClick={toggleLanguage}
+            className="app-shell-btn inline-flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm"
+          >
+            <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t("switchLanguage")}
+          </button>
+          <fieldset className="flex min-w-0 flex-wrap items-center gap-1 px-2">
+            <legend className="sr-only">{isAr ? "المظهر" : "Theme"}</legend>
+            <span aria-hidden="true" className="me-1 text-sm text-[var(--shell-text-muted)]">{isAr ? "المظهر" : "Theme"}</span>
+            {([
+              { value: "system", label: isAr ? "النظام" : "System" },
+              { value: "light", label: isAr ? "فاتح" : "Light" },
+              { value: "dark", label: isAr ? "داكن" : "Dark" },
+            ] as const).map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onSelectTheme(value)}
+                aria-pressed={themePreference === value}
+                data-active={themePreference === value}
+                className="app-shell-btn min-h-9 rounded-lg px-2 text-sm"
+              >
+                {label}
+              </button>
+            ))}
+          </fieldset>
+        </section>
+      )}
+
+      <span role="status" className="sr-only">{alertCountLabel}</span>
+
+      {notificationsOpen && (
+        <section
+          id="shell-session-alerts"
+          aria-labelledby="shell-session-alerts-title"
+          className="space-y-2 border-t app-shell-divider bg-[var(--shell-elevated)] px-3 py-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="shell-session-alerts-title" className="flex items-center gap-2 text-sm font-semibold">
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              {isAr ? "تنبيهات الجلسات" : "Session alerts"}
+            </h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onToggleAlerts}
+                aria-pressed={alertsEnabled}
+                className="app-shell-btn inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs"
+              >
+                {alertsEnabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
+                {isAr ? "صوت التنبيهات" : "Alert sound"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenSection(null);
+                  alertsButton.current?.focus();
+                }}
+                aria-label={isAr ? "إغلاق التنبيهات" : "Close notifications"}
+                className="app-shell-btn grid h-8 w-8 place-items-center rounded-lg"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+          {alertCount === 0 ? (
+            <p className="flex items-center gap-2 rounded-lg border app-shell-divider px-3 py-2 text-sm text-[var(--shell-text-muted)]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {isAr ? "لا توجد تنبيهات نشطة" : "No active session alerts"}
+            </p>
+          ) : (
+            <ul className="grid max-h-[22dvh] gap-2 overflow-y-auto shell-scroll sm:grid-cols-2 lg:grid-cols-3">
+              {activeAlerts.map((alert) => (
+                <li
+                  key={`${alert.id}-${alert.type}`}
+                  className={`flex min-w-0 gap-2 rounded-lg border p-2.5 ${alert.type === "overdue"
+                    ? "border-red-500/30 bg-red-500/10 text-red-300 light:text-red-800"
+                    : "border-amber-500/30 bg-amber-500/10 text-amber-300 light:text-amber-900"}`}
+                >
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+                      <p className="break-words text-sm font-semibold text-[var(--shell-text)]">{alert.stationName}</p>
+                      <p className="shrink-0 text-xs font-semibold">
+                        {alert.type === "overdue"
+                          ? (isAr ? "انتهى الوقت" : "Time up")
+                          : (isAr
+                            ? `الوقت المتبقي بالدقائق: ${formatDigits(alert.remainingMinutes)}`
+                            : `${alert.remainingMinutes} min left`)}
+                      </p>
+                    </div>
+                    <p className="break-words text-xs text-[var(--shell-text-secondary)]">{alert.customerName}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </header>
   );
 }
 
 export function MobileBottomNavbar() {
-  const { t } = useLanguage();
-  const location = useLocation();
-  const isActive = (path: string): boolean => location.pathname === path;
+  const { language } = useLanguage();
+  const isAr = language === "ar";
+  const links = [
+    { to: "/", label: isAr ? "الأجهزة" : "Stations", Icon: Gamepad2, end: true },
+    { to: "/Reports", label: isAr ? "المالية" : "Reports", Icon: TrendingUp },
+    { to: "/Maintenance", label: isAr ? "الصيانة" : "Repair", Icon: Wrench },
+    { to: "/Profile", label: isAr ? "حسابي" : "Profile", Icon: User },
+  ];
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 light:bg-white/95 backdrop-blur-lg border-t border-white/10 light:border-slate-200 px-1 py-2 grid grid-cols-5 items-stretch shadow-lg">
-      <Link
-        to="/"
-        className={`flex flex-col items-center justify-center text-center gap-1 text-[10px] font-bold p-1 rounded-lg transition-colors leading-tight ${
-          isActive("/")
-            ? "text-emerald-400 light:text-emerald-600 font-extrabold"
-            : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-        }`}
-      >
-        <Gamepad2 className="w-5 h-5 shrink-0" />
-        <span className="text-center truncate w-full">{t("jobs")}</span>
-      </Link>
-
-      <Link
-        to="/Search"
-        className={`flex flex-col items-center justify-center text-center gap-1 text-[10px] font-bold p-1 rounded-lg transition-colors leading-tight ${
-          isActive("/Search")
-            ? "text-emerald-400 light:text-emerald-600 font-extrabold"
-            : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-        }`}
-      >
-        <Archive className="w-5 h-5 shrink-0" />
-        <span className="text-center truncate w-full">{t("archiveTable")}</span>
-      </Link>
-
-      <Link
-        to="/Profits"
-        className={`flex flex-col items-center justify-center text-center gap-1 text-[10px] font-bold p-1 rounded-lg transition-colors leading-tight ${
-          isActive("/Profits")
-            ? "text-emerald-400 light:text-emerald-600 font-extrabold"
-            : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-        }`}
-      >
-        <TrendingUp className="w-5 h-5 shrink-0" />
-        <span className="text-center truncate w-full">{t("profits")}</span>
-      </Link>
-
-      <Link
-        to="/Maintenance"
-        className={`flex flex-col items-center justify-center text-center gap-1 text-[10px] font-bold p-1 rounded-lg transition-colors leading-tight ${
-          isActive("/Maintenance")
-            ? "text-emerald-400 light:text-emerald-600 font-extrabold"
-            : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-        }`}
-      >
-        <Wrench className="w-5 h-5 shrink-0" />
-        <span className="text-center truncate w-full">{t("maintenanceNav")}</span>
-      </Link>
-
-      <Link
-        to="/Profile"
-        className={`flex flex-col items-center justify-center text-center gap-1 text-[10px] font-bold p-1 rounded-lg transition-colors leading-tight ${
-          isActive("/Profile")
-            ? "text-emerald-400 light:text-emerald-600 font-extrabold"
-            : "text-slate-400 light:text-slate-600 hover:text-white light:hover:text-slate-900"
-        }`}
-      >
-        <User className="w-5 h-5 shrink-0" />
-        <span className="text-center truncate w-full">{t("profile")}</span>
-      </Link>
+    <nav aria-label={isAr ? "التنقل السريع" : "Quick navigation"} className="app-shell-nav app-shell-mobile-nav grid shrink-0 grid-cols-4 items-stretch gap-0.5 px-1.5 pt-1.5 select-none lg:hidden">
+      {links.map(({ to, label, Icon, end }) => (
+        <NavLink
+          key={to}
+          to={to}
+          end={end}
+          className="app-shell-mobile-link flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11.5px] leading-tight font-medium transition-colors"
+        >
+          <Icon className="h-5 w-5 shrink-0" />
+          <span className="max-w-full truncate">{label}</span>
+        </NavLink>
+      ))}
     </nav>
   );
 }

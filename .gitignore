@@ -32,7 +32,7 @@ Thumbs.db
 *.db-journal
 *.sqlite
 *.sqlite3
-data/*.db
+data
 server/*.db
 
 # Vite cache & temp files
@@ -45,3 +45,6 @@ server/*.db
 .idea/
 *.swp
 *.swo
+
+# Desktop installers
+release/

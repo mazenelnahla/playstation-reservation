@@ -1,12 +1,23 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { toArabicIndicDigits } from "../lib/digits";
+import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { appConfig } from "../config/appConfig";
 
 export type Language = "en" | "ar";
 
+export function getSavedLanguage(): Language | null {
+  const saved = localStorage.getItem("language");
+  return saved === "en" || saved === "ar" ? saved : null;
+}
+
+export function applyDocumentLanguage(language: Language) {
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+}
+
 export const translations = {
   en: {
     // Navbar & Sidebar
-    appName: appConfig.appName,
+    appName: "",
     appSub: appConfig.appSubtitle,
     jobs: "Dashboard",
     archiveTable: "Sessions History",
@@ -28,6 +39,7 @@ export const translations = {
     createAccountDesc: "Create a new account to get started",
     fullNameLabel: "Full Name",
     fullNamePlaceholder: "Enter your full name",
+    loginLabel: "Username or email",
     emailLabel: "Email Address",
     emailPlaceholder: "you@example.com",
     passwordLabel: "Password",
@@ -40,7 +52,7 @@ export const translations = {
     signInLink: "Sign in",
     loginSuccess: "Login successful! Redirecting...",
     accountCreatedSuccess: "Account created! Redirecting to login...",
-    footerCopyright: appConfig.copyrightText,
+    footerCopyright: "",
 
     // Search & Filter
     searchPlaceholder: "Search customer, station, employee...",
@@ -102,8 +114,8 @@ export const translations = {
     activeBadgeText: "Active",
     allStationsTab: "All Stations",
     activeSessionBadge: "Active Session",
-    warning5MinsBadge: "⚠️ 5 MINS REMAINING!",
-    overtimeBadge: "🚨 OVERTIME / DELAYED",
+    warning5MinsBadge: " 5 MINS REMAINING!",
+    overtimeBadge: " OVERTIME / DELAYED",
     cardCustomerLabel: "Customer:",
     cardShiftStaffLabel: "Shift Staff:",
     timeRemainingLabel: "Time Remaining",
@@ -143,13 +155,13 @@ export const translations = {
     noMaintLogs: "No maintenance records found.",
 
     // Dialogs
-    deviceCheckIn: "🎮 Start Gaming Session",
+    deviceCheckIn: " Start Gaming Session",
     deviceCheckInDesc: "Enter customer details, select station and booked hours.",
-    checkOutDetails: "🧾 End Session & Detailed Receipt",
+    checkOutDetails: " End Session & Detailed Receipt",
     checkOutDetailsDesc: "Review total gaming hours, snacks ordered, delay penalties, and total bill.",
-    editRecord: "✏️ Edit Session Details",
+    editRecord: " Edit Session Details",
     editRecordDesc: "Update hours, assigned station, snacks or notes",
-    addVendor: "🎮 Add Device / Station Model",
+    addVendor: " Add Device / Station Model",
     addVendorDesc: "Manage Playstation, PC, and Gaming Room models",
     deleteConfirmTitle: "Confirm Delete Session",
     deleteConfirmDesc: "Are you sure you want to delete this gaming session record?",
@@ -207,7 +219,7 @@ export const translations = {
     resetDatabaseTitle: "Database Factory Reset & Wipe",
     resetDatabaseSub: "Purge all session logs, beverage orders, financial daily resets, and maintenance records while preserving admin accounts.",
     wipeDatabaseBtn: "Wipe & Reset Entire Database",
-    confirmResetDbTitle: "⚠️ Danger Zone: Confirm Database Reset",
+    confirmResetDbTitle: " Danger Zone: Confirm Database Reset",
     confirmResetDbDesc: "This action will permanently delete all session history, snacks orders, repair logs, and non-admin staff accounts. This action CANNOT be undone.",
     enterTechPassword: "Enter Admin / Tech Password to authorize wipe:",
     wipeAllDataBtn: "Wipe All Data Permanently",
@@ -233,7 +245,7 @@ export const translations = {
   },
   ar: {
     // Navbar & Sidebar
-    appName: appConfig.appNameAr || appConfig.appName,
+    appName: "",
     appSub: appConfig.appSubtitleAr || appConfig.appSubtitle,
     jobs: "لوحة التحكم",
     archiveTable: "سجل الجلسات",
@@ -255,6 +267,7 @@ export const translations = {
     createAccountDesc: "أدخل بياناتك لإنشاء حساب جديد في النظام",
     fullNameLabel: "الاسم بالكامل",
     fullNamePlaceholder: "أدخل اسمك بالكامل",
+    loginLabel: "اسم المستخدم أو البريد الإلكتروني",
     emailLabel: "البريد الإلكتروني",
     emailPlaceholder: "name@example.com",
     passwordLabel: "كلمة المرور",
@@ -267,7 +280,7 @@ export const translations = {
     signInLink: "تسجيل الدخول",
     loginSuccess: "تم تسجيل الدخول بنجاح! جاري التوجيه...",
     accountCreatedSuccess: "تم إنشاء الحساب بنجاح! جاري التوجيه لتسجيل الدخول...",
-    footerCopyright: appConfig.copyrightTextAr || appConfig.copyrightText,
+    footerCopyright: "",
 
     // Search & Filter
     searchPlaceholder: "بحث باسم العميل، الجهاز، الموظف...",
@@ -329,8 +342,8 @@ export const translations = {
     activeBadgeText: "نشط",
     allStationsTab: "جميع الأجهزة",
     activeSessionBadge: "جلسة نشطة",
-    warning5MinsBadge: "⚠️ متبقي ٥ دقائق فقط!",
-    overtimeBadge: "🚨 تجاوز الوقت المحدد",
+    warning5MinsBadge: " متبقي ٥ دقائق فقط!",
+    overtimeBadge: " تجاوز الوقت المحدد",
     cardCustomerLabel: "العميل / اللاعب:",
     cardShiftStaffLabel: "الموظف المسؤول:",
     timeRemainingLabel: "الوقت المتبقي للجلسة",
@@ -370,13 +383,13 @@ export const translations = {
     noMaintLogs: "لا توجد سجلات صيانة حالياً.",
 
     // Dialogs
-    deviceCheckIn: "🎮 بدء جلسة ألعاب جديدة",
+    deviceCheckIn: " بدء جلسة ألعاب جديدة",
     deviceCheckInDesc: "اختر الجهاز والموظف وساعات اللعب المحجوزة.",
-    checkOutDetails: "🧾 إنهاء الجلسة والحساب النهائي",
+    checkOutDetails: " إنهاء الجلسة والحساب النهائي",
     checkOutDetailsDesc: "مراجعة ساعات اللعب والطلب، تسجيل الملاحظات وتحديد وقت الانتهاء.",
-    editRecord: "✏️ تعديل تفاصيل الجلسة",
+    editRecord: " تعديل تفاصيل الجلسة",
     editRecordDesc: "تعديل وقت البدء والانتهاء، اسم العميل، والملاحظات",
-    addVendor: "🎮 إضافة جهاز / غرفة جديدة",
+    addVendor: " إضافة جهاز / غرفة جديدة",
     addVendorDesc: "إدارة غرف الفي أي بي وأجهزة البلايستيشن والكمبيوتر",
     deleteConfirmTitle: "تأكيد حذف الجلسة",
     deleteConfirmDesc: "هل أنت متأكد من حذف هذه الجلسة من السجل؟",
@@ -434,7 +447,7 @@ export const translations = {
     resetDatabaseTitle: "تصفير وإعادة ضبط قاعدة البيانات",
     resetDatabaseSub: "مسح كافة الجلسات والطلبات وسجلات الصيانة والحسابات اليومية مع الإبقاء على حسابات الآدمن فقط.",
     wipeDatabaseBtn: "تصفير ومسح قاعدة البيانات بالكامل",
-    confirmResetDbTitle: "⚠️ منطقة الخطر: تأكيد تصفير قاعدة البيانات",
+    confirmResetDbTitle: " منطقة الخطر: تأكيد تصفير قاعدة البيانات",
     confirmResetDbDesc: "هذا الإجراء سيقوم بمسح كافة سجلات الجلسات والمشروبات والمصاريف والموظفين غير الأدمن نهائياً ولا يمكن التراجع عنه.",
     enterTechPassword: "أدخل كلمة مرور الأدمن / الفني للتأكيد:",
     wipeAllDataBtn: "تصفير ومسح كافة البيانات نهائياً",
@@ -468,21 +481,32 @@ interface LanguageContextType {
   toggleLanguage: () => void;
   t: (key: TranslationKey) => string;
   isRtl: boolean;
+  useHindiDigits: boolean;
+  setUseHindiDigits: (enabled: boolean) => void;
+  formatDigits: (value: string | number) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguageState] = useState<Language>(() => {
-    const saved = localStorage.getItem("language");
-    return (saved === "ar" || saved === "en") ? saved : "en";
-  });
+  const [language, setLanguageState] = useState<Language>(() => getSavedLanguage() ?? "en");
+
+  const [useHindiDigits, setUseHindiDigits] = useState(
+    () => localStorage.getItem("useHindiDigits") === "true"
+  );
+  const formatDigits = useCallback((value: string | number) => {
+    const text = String(value);
+    return language === "ar" && useHindiDigits ? toArabicIndicDigits(text) : text;
+  }, [language, useHindiDigits]);
+
+  useEffect(() => {
+    localStorage.setItem("useHindiDigits", String(useHindiDigits));
+  }, [useHindiDigits]);
 
   useEffect(() => {
     localStorage.setItem("language", language);
-    document.documentElement.lang = language;
-    document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-    document.title = translations[language].appName || appConfig.appName;
+    applyDocumentLanguage(language);
+    document.title = language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
   }, [language]);
 
   const setLanguage = (lang: Language) => {
@@ -494,13 +518,15 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   const t = (key: TranslationKey): string => {
-    return translations[language][key] || translations.en[key] || key;
+    if (key === "appName") return language === "ar" ? appConfig.appNameAr || appConfig.appName : appConfig.appName;
+    if (key === "footerCopyright") return language === "ar" ? appConfig.copyrightTextAr || appConfig.copyrightText : appConfig.copyrightText;
+    return formatDigits(translations[language][key] || translations.en[key] || key);
   };
 
   const isRtl = language === "ar";
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, isRtl }}>
+    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, isRtl, useHindiDigits, setUseHindiDigits, formatDigits }}>
       {children}
     </LanguageContext.Provider>
   );

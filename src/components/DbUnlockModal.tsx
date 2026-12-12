@@ -7,7 +7,7 @@ interface DbUnlockModalProps {
 }
 
 export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,7 +26,13 @@ export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
         body: JSON.stringify({ password }),
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      let data: any = {};
+      try {
+        data = text ? JSON.parse(text) : {};
+      } catch {
+        throw new Error("Backend server is not responding. Make sure the server is running (npm run dev:full).");
+      }
 
       if (!res.ok) {
         throw new Error(data.error || "Invalid authorization password");
@@ -88,7 +94,7 @@ export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
             <button
               type="submit"
               disabled={loading || !password.trim()}
-              className="w-full py-3.5 px-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 group"
+              className="w-full py-3.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 group"
             >
               {loading ? (
                 <span>{isAr ? "جاري تهيئة قاعدة البيانات..." : "Initializing Database..."}</span>
@@ -102,7 +108,7 @@ export const DbUnlockModal: React.FC<DbUnlockModalProps> = ({ onUnlocked }) => {
           </form>
 
           <p className="text-xs text-slate-600 mt-6">
-            {isAr ? "Playstation Hub System Security" : "Playstation Hub Security Protection"}
+            {t("appName")}
           </p>
         </div>
       </div>

@@ -36,7 +36,7 @@ const Field: React.FC<FieldProps> = ({
         required={required}
         readOnly={readOnly}
         placeholder={placeholder || info}
-        className={`h-8 w-full font-bold ${className || ""}`}
+        className={`h-10 w-full font-normal ${className || ""}`}
         {...props}
       />
     </div>

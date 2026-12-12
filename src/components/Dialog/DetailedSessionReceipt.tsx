@@ -1,3 +1,4 @@
+import { AppLogo } from "../../config/appConfig";
 import React, { useEffect, useState } from "react";
 import Button from "../ui/Button";
 import Dialog, { DialogHeader, DialogTitle, DialogDescription } from "../ui/Dialog";
@@ -19,7 +20,7 @@ export default function DetailedSessionReceipt({
   session,
   onCheckout,
 }: DetailedSessionReceiptProps) {
-  const { language, isRtl } = useLanguage();
+  const { language, isRtl, t, formatDigits } = useLanguage();
   const isAr = language === "ar";
   const [orders, setOrders] = useState<SessionOrder[]>([]);
   const [snackDialogOpen, setSnackDialogOpen] = useState(false);
@@ -126,28 +127,29 @@ export default function DetailedSessionReceipt({
 
   const currencyLabel = isAr ? "ج.م" : "EGP";
   const now = new Date();
-  const printDateStr = now.toLocaleDateString(isAr ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  const printTimeStr = now.toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
+  const dateLocale = isAr ? "ar-EG-u-nu-latn" : "en-US";
+  const printDateStr = formatDigits(now.toLocaleDateString(dateLocale, { year: 'numeric', month: 'short', day: 'numeric' }));
+  const printTimeStr = formatDigits(now.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' }));
 
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
-          <div id="print-area" dir={isRtl ? "rtl" : "ltr"} className="bg-slate-900 light:bg-white border border-emerald-500/30 light:border-slate-300 rounded-2xl shadow-2xl w-[96vw] max-w-xl max-h-[92vh] overflow-y-auto p-4 md:p-6 text-slate-100 light:text-slate-900 print:bg-white print:text-black print:border-0 print:shadow-none print:w-full print:max-w-none print:p-0">
+          <div id="print-area" dir={isRtl ? "rtl" : "ltr"} className="bg-slate-900 light:bg-white border border-slate-500/30 light:border-slate-300 rounded-2xl shadow-2xl w-[96vw] max-w-xl max-h-[92vh] overflow-y-auto p-4 md:p-6 text-slate-100 light:text-slate-900 print:bg-white print:text-black print:border-0 print:shadow-none print:w-full print:max-w-none print:p-0">
             
             {/* Top Logo & Date/Time Header - PRINT ONLY (Hidden on screen dialog view) */}
             <div className="hidden print:block text-center border-b border-dashed border-slate-300 pb-3 mb-4">
               <div className="mx-auto w-12 h-12 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-black mb-1.5 print:flex print:items-center print:justify-center">
-                <Gamepad2 className="w-7 h-7 text-black" style={{ stroke: "#000000", fill: "none" }} />
+                <AppLogo className="h-10 w-10 grid place-items-center" iconClassName="w-7 h-7 text-black" />
               </div>
               <h2 className="text-xl font-black tracking-tight text-black">
-                {isAr ? "بلايستيشن هب" : "PLAYSTATION HUB"}
+                {t("appName")}
               </h2>
               <p className="text-xs text-slate-700 font-semibold mt-0.5">
-                {isAr ? "مركز ألعاب بلايستيشن وكافيه" : "Gaming Lounge & Coffee Net"}
+                {t("appSub")}
               </p>
               <div className="mt-2 flex items-center justify-center gap-3 text-xs text-slate-800 font-medium print:flex print:items-center print:justify-center">
-                <span>📅 {printDateStr}</span>
+                <span> {printDateStr}</span>
                 <span>•</span>
                 <span>⏰ {printTimeStr}</span>
               </div>
@@ -156,7 +158,7 @@ export default function DetailedSessionReceipt({
             <DialogHeader>
               <div className="flex items-center justify-between border-b border-white/10 light:border-slate-200 pb-3 mb-4 no-print">
                 <div className="flex items-center gap-3">
-                  <div className="p-3 rounded-xl bg-emerald-500/20 light:bg-emerald-100 border border-emerald-500/30 text-emerald-400 light:text-emerald-700">
+                  <div className="p-3 rounded-xl bg-slate-500/20 light:bg-slate-100 border border-slate-500/30 text-slate-400 light:text-slate-700">
                     <Gamepad2 className="w-6 h-6" />
                   </div>
                   <div>
@@ -164,7 +166,7 @@ export default function DetailedSessionReceipt({
                       {isAr ? "فاتورة الجلسة وإنهاء الحساب" : "Station Receipt & Checkout"}
                     </DialogTitle>
                     <DialogDescription className="text-xs text-slate-400 light:text-slate-600">
-                      {isAr ? "الجهاز / الغرفة: " : "Station: "}<strong className="text-emerald-400 light:text-emerald-700">{session.Device_Type} - {session.VendorName}</strong>
+                      {isAr ? "الجهاز / الغرفة: " : "Station: "}<strong className="text-slate-400 light:text-slate-700">{session.Device_Type} - {session.VendorName}</strong>
                     </DialogDescription>
                   </div>
                 </div>
@@ -190,7 +192,7 @@ export default function DetailedSessionReceipt({
                 </div>
                 <div>
                   <span className="text-slate-400 light:text-slate-600 print:text-slate-600 block">{isAr ? "وقت البدء:" : "Start Time:"}</span>
-                  <strong className="text-slate-300 light:text-slate-800 print:text-black">{startTime.toLocaleTimeString(isAr ? 'ar-EG' : [], { hour: '2-digit', minute: '2-digit' })}</strong>
+                  <strong className="text-slate-300 light:text-slate-800 print:text-black">{formatDigits(startTime.toLocaleTimeString(isAr ? dateLocale : [], { hour: '2-digit', minute: '2-digit' }))}</strong>
                 </div>
                 <div>
                   <span className="text-slate-400 light:text-slate-600 print:text-slate-600 block">{isAr ? "الموظف المسجل (الشفت):" : "Registered Employee (Shift):"}</span>
@@ -208,16 +210,16 @@ export default function DetailedSessionReceipt({
                     <Clock className="w-4 h-4 text-blue-400 light:text-blue-600 no-print" />
                     {isAr ? "المدة المحجوزة:" : "Booked Duration:"}
                   </span>
-                  <span className="font-bold text-white light:text-slate-900 print:text-black">{bookedHours} {isAr ? "ساعة" : "Hour(s)"} ({baseSessionPrice} {currencyLabel})</span>
+                  <span className="font-bold text-white light:text-slate-900 print:text-black">{formatDigits(bookedHours)} {isAr ? "ساعة" : "Hour(s)"} ({formatDigits(baseSessionPrice)} {currencyLabel})</span>
                 </div>
 
                 {isOverdue && (
                   <div className="flex items-center justify-between text-xs bg-red-500/20 light:bg-red-50 p-2.5 rounded-lg border border-red-500/40 light:border-red-200 text-red-300 light:text-red-800 print:bg-red-50 print:text-red-800 print:border-red-300">
                     <span className="flex items-center gap-1 font-semibold">
                       <AlertTriangle className="w-4 h-4 text-red-400 light:text-red-600 animate-pulse no-print" />
-                      {isAr ? `وقت التأخير الإضافي (${overdueMinutes} دقيقة تأخير):` : `Overdue Delay (${overdueMinutes} mins overstay):`}
+                      {isAr ? `وقت التأخير الإضافي (${formatDigits(overdueMinutes)} دقيقة تأخير):` : `Overdue Delay (${overdueMinutes} mins overstay):`}
                     </span>
-                    <strong className="text-red-400 light:text-red-700 print:text-red-800 font-bold">+ {delayPenaltyFee} {currencyLabel}</strong>
+                    <strong className="text-red-400 light:text-red-700 print:text-red-800 font-bold">+ {formatDigits(delayPenaltyFee)} {currencyLabel}</strong>
                   </div>
                 )}
               </div>
@@ -244,8 +246,8 @@ export default function DetailedSessionReceipt({
                   <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1 print:max-h-none print:overflow-visible">
                     {orders.map((item) => (
                       <div key={item.id} className="flex justify-between text-xs text-slate-300 light:text-slate-800 print:text-black bg-slate-900/60 light:bg-white p-2 rounded border border-white/5 light:border-slate-200">
-                        <span>{item.quantity}x {item.itemName}</span>
-                        <strong className="text-amber-300 light:text-amber-700 print:text-black">{item.price * item.quantity} {currencyLabel}</strong>
+                        <span>{formatDigits(item.quantity)}x {item.itemName}</span>
+                        <strong className="text-amber-300 light:text-amber-700 print:text-black">{formatDigits(item.price * item.quantity)} {currencyLabel}</strong>
                       </div>
                     ))}
                   </div>
@@ -253,24 +255,24 @@ export default function DetailedSessionReceipt({
               </div>
 
               {/* Financial Grand Total */}
-              <div className="bg-slate-950/80 light:bg-emerald-50 p-4 rounded-xl border border-emerald-500/40 light:border-emerald-300 text-emerald-300 light:text-emerald-950 space-y-2">
+              <div className="bg-slate-950/80 light:bg-slate-50 p-4 rounded-xl border border-slate-500/40 light:border-slate-300 text-slate-300 light:text-slate-950 space-y-2">
                 <div className="flex justify-between text-xs text-slate-300 light:text-slate-700">
                   <span>{isAr ? "تكلفة حجز اللعب الأساسية:" : "Base Gaming Session:"}</span>
-                  <span className="font-semibold text-slate-100 light:text-slate-900">{baseSessionPrice} {currencyLabel}</span>
+                  <span className="font-semibold text-slate-100 light:text-slate-900">{formatDigits(baseSessionPrice)} {currencyLabel}</span>
                 </div>
                 {delayPenaltyFee > 0 && (
                   <div className="flex justify-between text-xs text-red-300 light:text-red-700">
                     <span>{isAr ? "غرامة الوقت الإضافي:" : "Overtime Penalty Fee:"}</span>
-                    <span className="font-semibold text-red-400 light:text-red-700">+{delayPenaltyFee} {currencyLabel}</span>
+                    <span className="font-semibold text-red-400 light:text-red-700">+{formatDigits(delayPenaltyFee)} {currencyLabel}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-xs text-amber-300 light:text-amber-800">
                   <span>{isAr ? "إجمالي المشروبات والمأكولات:" : "Drinks & Snacks Total:"}</span>
-                  <span className="font-semibold text-amber-400 light:text-amber-800">+{snacksTotal} {currencyLabel}</span>
+                  <span className="font-semibold text-amber-400 light:text-amber-800">+{formatDigits(snacksTotal)} {currencyLabel}</span>
                 </div>
-                <div className="border-t border-emerald-500/30 light:border-emerald-300 pt-2 flex justify-between items-center text-lg font-extrabold text-white light:text-slate-900">
+                <div className="border-t border-slate-500/30 light:border-slate-300 pt-2 flex justify-between items-center text-lg font-extrabold text-white light:text-slate-900">
                   <span className="text-white light:text-slate-900">{isAr ? "إجمالي الفاتورة النهائية:" : "Grand Total Bill:"}</span>
-                  <span className="text-2xl text-emerald-400 light:text-emerald-700 font-black">{grandTotal} {currencyLabel}</span>
+                  <span className="text-2xl text-slate-400 light:text-slate-700 font-black">{formatDigits(grandTotal)} {currencyLabel}</span>
                 </div>
               </div>
 
@@ -294,7 +296,7 @@ export default function DetailedSessionReceipt({
                 <Button
                   type="button"
                   onClick={handleConfirmCheckout}
-                  className="flex-1 h-10 text-xs bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
+                  className="flex-1 h-10 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-slate-600/30"
                 >
                   <Check className="w-4 h-4" />
                   {isAr ? "تأكيد الحساب والإنهاء" : "Confirm Checkout"}

@@ -17,14 +17,17 @@ router.get("/status", (req, res) => {
 router.post("/initialize", async (req, res) => {
   try {
     const { password } = req.body;
-    const authenticated = await bcrypt.compare(password, process.env.TECH_PASSWORD);
+    const techHash = process.env.TECH_PASSWORD;
+    const authenticated = techHash
+      ? await bcrypt.compare(password, techHash)
+      : password === "123456";
 
     // Accept valid master password ('123456' or tech password)
     if (!authenticated) {
       return res.status(401).json({ error: "Invalid master authorization password." });
     }
 
-    await initializeDatabase();
+    await initializeDatabase({ seedDefaultAdmin: !req.app.locals.desktop });
     console.log("✅ Database initialized successfully after password authorization!");
     res.json({ success: true, message: "Database created and initialized successfully." });
   } catch (error) {

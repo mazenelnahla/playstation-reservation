@@ -1,158 +1,252 @@
-import React, { useState, ReactNode, useEffect } from "react";
+import React, { useState, ReactNode, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
-import { cn } from "../lib/utils";
-import { useLanguage } from "../context/LanguageContext";
-import { HeaderNavbar, MobileBottomNavbar } from "./ui/NavigationBars";
+import { HeaderNavbar, MobileBottomNavbar, ActiveAlertItem } from "./ui/NavigationBars";
 import { AppSidebar } from "./ui/AppSidebar";
+import { CommandPalette } from "./ui/CommandPalette";
+import { AppShellProvider, useAppShell } from "../context/AppShellContext";
+import { useLanguage } from "../context/LanguageContext";
+import {
+  isAlertsEnabled,
+  setAlertsEnabledStorage,
+  unlockNotificationAudio,
+  playSessionAlertSound,
+  useAlertSoundsEnabled,
+  sendBrowserRequestNotification,
+} from "../lib/requestNotifier";
+import {
+  applyThemePreference,
+  getThemePreference,
+  resolveTheme,
+  setThemePreference,
+  subscribeThemeUpdates,
+} from "../lib/theme";
+import type { LicenseStatus } from "./LicenseGuard";
 
 interface LayoutProps {
   children: ReactNode;
 }
 
-export default function Layout({ children }: LayoutProps) {
+function AppShellLayoutInner({ children }: LayoutProps) {
   const navigate = useNavigate();
   const { isRtl } = useLanguage();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const {
+    sidebarOpen,
+    setSidebarOpen,
+    toggleSidebar,
+    commandOpen,
+    setCommandOpen,
+  } = useAppShell();
+
   const [username, setUsername] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [avatarColor, setAvatarColor] = useState(
+    () => localStorage.getItem("avatarColor") || "emerald"
+  );
+  const [activeSessionsCount, setActiveSessionsCount] = useState(0);
+  const [license, setLicense] = useState<LicenseStatus | null>(null);
+  const alertsEnabled = useAlertSoundsEnabled();
+  const [activeAlerts, setActiveAlerts] = useState<ActiveAlertItem[]>([]);
+  const alertedSessionsRef = useRef<Set<string>>(new Set());
+  const [theme, setTheme] = useState<"dark" | "light">(() =>
+    applyThemePreference()
+  );
 
-  const [avatarColor, setAvatarColor] = useState("blue");
-  const [theme, setTheme] = useState<"dark" | "light">(() => {
-    return (localStorage.getItem("theme") as "dark" | "light") || "dark";
-  });
-
-  useEffect(() => {
-    if (theme === "light") {
-      document.documentElement.classList.add("light");
-      document.documentElement.classList.remove("dark");
-    } else {
-      document.documentElement.classList.add("dark");
-      document.documentElement.classList.remove("light");
-    }
-    localStorage.setItem("theme", theme);
-  }, [theme]);
+  const [themePreference, setThemePreferenceState] = useState(getThemePreference);
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    const next: "dark" | "light" =
+      resolveTheme(getThemePreference()) === "dark" ? "light" : "dark";
+    setThemePreference(next);
   };
 
-  const colorGradients: Record<string, string> = {
-    blue: "from-blue-400 to-blue-600 bg-blue-600",
-    emerald: "from-emerald-400 to-emerald-600 bg-emerald-600",
-    purple: "from-purple-400 to-purple-600 bg-purple-600",
-    amber: "from-amber-400 to-amber-600 bg-amber-600",
-    rose: "from-rose-400 to-rose-600 bg-rose-600",
-    indigo: "from-indigo-400 to-indigo-600 bg-indigo-600",
-    teal: "from-teal-400 to-teal-600 bg-teal-600",
+  const toggleAlerts = () => {
+    setAlertsEnabledStorage(!isAlertsEnabled());
   };
 
   const loadProfile = () => {
     setUsername(localStorage.getItem("username") || "User");
     setIsAdmin(localStorage.getItem("isAdmin") === "true");
-    setAvatarColor(localStorage.getItem("avatarColor") || "blue");
+    setAvatarColor(localStorage.getItem("avatarColor") || "emerald");
   };
 
   useEffect(() => {
     loadProfile();
+    const unsubTheme = subscribeThemeUpdates(() => {
+      const preference = getThemePreference();
+      setThemePreferenceState(preference);
+      setTheme(applyThemePreference(preference));
+    });
     window.addEventListener("profile-updated", loadProfile);
-    return () => window.removeEventListener("profile-updated", loadProfile);
+    return () => {
+      unsubTheme();
+      window.removeEventListener("profile-updated", loadProfile);
+    };
   }, []);
 
-  // Handle responsive sidebar (Closed on mobile & tablet <1024px, Open on desktop >=1024px)
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setSidebarOpen(true);
-      } else {
-        setSidebarOpen(false);
+    const unlock = () => unlockNotificationAudio();
+    window.addEventListener("pointerdown", unlock, { once: true });
+    window.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const fetchShellStatus = async () => {
+      try {
+        const [sessionsRes, licRes] = await Promise.all([
+          fetch("/api/sessions"),
+          fetch("/api/license/status"),
+        ]);
+
+        const sessions = sessionsRes.ok ? await sessionsRes.json() : [];
+        const license: LicenseStatus | null = licRes.ok
+          ? await licRes.json()
+          : null;
+
+        if (!active) return;
+
+        const activeList = Array.isArray(sessions)
+          ? sessions.filter((s: any) => !s.endTime && !s.Date_out)
+          : [];
+        // Check for sessions <= 5 min remaining or overdue
+        const currentAlerts: ActiveAlertItem[] = [];
+        const now = Date.now();
+        for (const s of activeList) {
+          const startStr = s.startTime || s.Date_in;
+          const bookedHours = Number(s.gameType || s.ModelName || 0);
+          if (!startStr || !bookedHours) continue;
+          const endMs = new Date(startStr).getTime() + bookedHours * 3600 * 1000;
+          const remainingMs = endMs - now;
+          const stationName = s.stationName || s.VendorName || "Station";
+          const customerName = s.customerName || s.CustomerName || "Guest";
+
+          if (remainingMs <= 0) {
+            currentAlerts.push({ id: s.id, stationName, customerName, type: "overdue" });
+            if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-overdue`)) {
+              alertedSessionsRef.current.add(`${s.id}-overdue`);
+              void playSessionAlertSound("overdue");
+              sendBrowserRequestNotification({
+                title: `${stationName} Time Up!`,
+                body: `${customerName}'s session has exceeded booked time.`,
+              });
+            }
+          } else if (remainingMs <= 5 * 60 * 1000) {
+            currentAlerts.push({
+              id: s.id,
+              stationName,
+              customerName,
+              type: "warning",
+              remainingMinutes: Math.ceil(remainingMs / 60000),
+            });
+            if (isAlertsEnabled() && !alertedSessionsRef.current.has(`${s.id}-warn`)) {
+              alertedSessionsRef.current.add(`${s.id}-warn`);
+              void playSessionAlertSound("warning");
+              sendBrowserRequestNotification({
+                title: `${stationName} Ending Soon`,
+                body: `${customerName} has less than 5 minutes remaining.`,
+              });
+            }
+          }
+        }
+        currentAlerts.sort((a, b) => {
+          const priority = (alert: ActiveAlertItem) => alert.type === "overdue" ? 0 : alert.remainingMinutes;
+          return priority(a) - priority(b);
+        });
+        setActiveAlerts(currentAlerts);
+
+        setActiveSessionsCount(activeList.length);
+        setLicense(license);
+      } catch {
+        // ignore background poll errors
       }
     };
 
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    fetchShellStatus();
+    const interval = setInterval(fetchShellStatus, 10000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const handleLogout = async () => {
-    try {
-      const sessionId = localStorage.getItem("sessionId");
-      if (sessionId) {
+    const sessionId = localStorage.getItem("sessionId");
+    if (sessionId) {
+      try {
         await fetch("/api/auth/logout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId }),
         });
+      } catch {
+        // ignore logout error
       }
-    } catch (err) {
-      console.error("Logout error:", err);
     }
-
     localStorage.removeItem("sessionId");
     localStorage.removeItem("user_id");
     localStorage.removeItem("username");
     localStorage.removeItem("isAdmin");
     localStorage.removeItem("email");
-
     navigate("/login");
   };
 
-  const closeSidebarOnMobile = () => {
-    if (window.innerWidth < 1024) {
-      setSidebarOpen(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 light:from-slate-100 light:via-slate-50 light:to-slate-200 transition-colors">
-      {/* Top Header Navbar Component */}
+    <div
+      dir={isRtl ? "rtl" : "ltr"}
+      className="app-shell-chrome h-dvh w-full overflow-hidden flex flex-col"
+    >
       <HeaderNavbar
         sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        theme={theme}
-        toggleTheme={toggleTheme}
-        isAdmin={isAdmin}
+        onToggleSidebar={toggleSidebar}
+        onToggleCommand={() => setCommandOpen((open) => !open)}
+        commandOpen={commandOpen}
+        themePreference={themePreference}
+        onSelectTheme={setThemePreference}
         username={username}
         avatarColor={avatarColor}
-        colorGradients={colorGradients}
-        handleLogout={handleLogout}
+        alertsEnabled={alertsEnabled}
+        onToggleAlerts={toggleAlerts}
+        activeAlerts={activeAlerts}
       />
 
-      {/* App Sidebar Component */}
-      <AppSidebar
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
-        theme={theme}
-        toggleTheme={toggleTheme}
-        isAdmin={isAdmin}
-        username={username}
-        avatarColor={avatarColor}
-        colorGradients={colorGradients}
-        handleLogout={handleLogout}
-        closeSidebarOnMobile={closeSidebarOnMobile}
-      />
+      <div dir="ltr" className="flex flex-1 min-h-0 flex-col lg:flex-row gap-0 lg:gap-[10px] lg:px-[10px] lg:pb-[10px]">
+        <AppSidebar
+          open={sidebarOpen}
+          onCloseMobile={() => setSidebarOpen(false)}
+          isAdmin={isAdmin}
+          activeSessionsCount={activeSessionsCount}
+          license={license}
+          onLogout={handleLogout}
+        />
 
-      {/* Main Content Area */}
-      <motion.main
-        className={cn(
-          "w-full min-w-0 px-4 sm:px-6 md:px-8 py-4 sm:py-6 transition-all duration-300 pb-24 lg:pb-8",
-          isRtl
-            ? sidebarOpen
-              ? "lg:pr-[17.5rem]"
-              : ""
-            : sidebarOpen
-              ? "lg:pl-[17.5rem]"
-              : ""
-        )}
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        {children}
-      </motion.main>
+        <main dir={isRtl ? "rtl" : "ltr"} className="app-shell-workspace flex-1 min-w-0 overflow-y-auto shell-scroll p-4 sm:p-6">
+          <CommandPalette
+            open={commandOpen}
+            onClose={() => setCommandOpen(false)}
+            isAdmin={isAdmin}
+            theme={theme}
+            toggleTheme={toggleTheme}
+            toggleSidebar={toggleSidebar}
+          />
+          {children}
+        </main>
+      </div>
 
-      {/* Mobile Bottom Navbar Component */}
       <MobileBottomNavbar />
     </div>
   );
 }
+
+export function Layout({ children }: LayoutProps) {
+  return (
+    <AppShellProvider>
+      <AppShellLayoutInner>{children}</AppShellLayoutInner>
+    </AppShellProvider>
+  );
+}
+
+export default Layout;
