@@ -1684,3 +1684,27 @@ html.dark button {
 @container admin (min-width: 58rem) {
   .admin-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+@media screen {
+  .finance-page { container: finance / inline-size; }
+
+  @container finance (min-width: 38rem) {
+    .finance-heading { flex-direction: row; align-items: center; }
+    .finance-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .finance-summary > section { grid-column: auto; }
+  }
+
+  @container finance (min-width: 34rem) and (max-width: 62rem) {
+    .finance-heading { gap: .75rem; padding-bottom: .75rem; }
+    .finance-heading p { display: none; }
+    .finance-summary { gap: .75rem; }
+    .finance-summary > *, .finance-history { padding: .875rem; }
+    .finance-summary .uppercase { letter-spacing: normal; text-transform: none; }
+    .finance-summary .finance-count-unit { display: none; }
+    .finance-summary > div > :first-child { flex-direction: column; align-items: flex-start; }
+    .finance-summary ol { max-height: 6rem; }
+    .finance-summary .finance-total { font-size: 1.5rem; line-height: 1.25; }
+    .finance-history { gap: .75rem; }
+    .finance-history > :first-child { padding-bottom: .75rem; }
+  }
+}

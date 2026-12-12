@@ -146,7 +146,9 @@ export function HeaderNavbar({
 
   return (
     <header onKeyDown={handleKeyDown} className="app-shell-header w-full shrink-0 select-none pt-[env(safe-area-inset-top)]">
-      <div className="flex h-14 items-center justify-between gap-2 px-2.5 sm:px-3 lg:h-[var(--shell-topbar-h)]">
+      <div className={`flex h-14 items-center justify-between gap-2 px-2.5 sm:px-3 lg:h-[var(--shell-topbar-h)] ${
+        sidebarOpen ? "" : "lg:ps-[calc(10px_+_var(--shell-sidebar-collapsed-w)/2_-_1rem)]"
+      }`}>
         {/* Left: Sidebar Toggle + Brand + Breadcrumb */}
         <div className="flex min-w-0 items-center gap-1 sm:gap-2">
           <button

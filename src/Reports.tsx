@@ -57,8 +57,9 @@ function getEndDate(record: RecordItem): string {
 }
 
 const cardAnimation = {
-  initial: { opacity: 0, y: 8 },
-  animate: { opacity: 1, y: 0 },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  transition: { type: "tween", duration: 0.16, ease: "easeOut" },
 };
 
 export default function Reports() {
@@ -208,9 +209,9 @@ export default function Reports() {
   }
 
   return (
-    <div className="flex min-h-full flex-col gap-3 sm:h-full sm:gap-5 print:block print:h-auto">
+    <div className="finance-page flex min-h-full flex-col gap-3 sm:h-full sm:gap-5 print:block print:h-auto">
       {/* Unified Header & Controls */}
-      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
+      <div className="finance-heading flex shrink-0 flex-col justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
         <div>
           <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">
             {isAr ? "المالية والأرشيف" : "Finance & History"}
@@ -222,7 +223,7 @@ export default function Reports() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           {/* Month Filter */}
           <div className="flex items-center gap-2 bg-slate-800/80 light:bg-transparent px-3 py-1.5 rounded-xl border border-white/10 light:border-slate-300">
             <CalendarRange className="w-4 h-4 text-slate-400 light:text-slate-600" />
@@ -263,7 +264,7 @@ export default function Reports() {
       </div>
 
       {/* Financial KPI Cards */}
-      <div className="grid shrink-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+      <div className="finance-summary grid shrink-0 grid-cols-2 gap-3 sm:gap-4">
         {/* Today */}
         <motion.div
           {...cardAnimation}
@@ -277,7 +278,7 @@ export default function Reports() {
               {formatDigits(todayStr)}
             </span>
           </div>
-          <div className="text-lg sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5 [overflow-wrap:anywhere]">
+          <div className="finance-total text-lg sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5 [overflow-wrap:anywhere]">
             {t("currencyUnit")} {formatWholeNumber(netToday)}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
@@ -293,7 +294,7 @@ export default function Reports() {
             )}
             <div className="flex flex-wrap justify-between gap-x-1 text-slate-300 light:text-slate-700 font-semibold">
               <span>{t("completedSessionsCount")}</span>
-              <span>{formatDigits(todayRecords.length)} {t("sessionsCount")}</span>
+              <span>{formatDigits(todayRecords.length)} <span className="finance-count-unit">{t("sessionsCount")}</span></span>
             </div>
           </div>
         </motion.div>
@@ -311,7 +312,7 @@ export default function Reports() {
               {selectedMonth === "ALL" ? (isAr ? "الكل" : "All") : formatDigits(selectedMonth)}
             </span>
           </div>
-          <div className="text-lg sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5 [overflow-wrap:anywhere]">
+          <div className="finance-total text-lg sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5 [overflow-wrap:anywhere]">
             {t("currencyUnit")} {formatWholeNumber(netPeriod)}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
@@ -327,12 +328,12 @@ export default function Reports() {
             )}
             <div className="flex flex-wrap justify-between gap-x-1 text-amber-300 light:text-amber-700 font-semibold">
               <span>{t("completedSessionsCount")}</span>
-              <span>{formatDigits(periodRecords.length)} {t("sessionsCount")}</span>
+              <span>{formatDigits(periodRecords.length)} <span className="finance-count-unit">{t("sessionsCount")}</span></span>
             </div>
           </div>
         </motion.div>
 
-        <motion.section {...cardAnimation} className="col-span-2 min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-3 light:border-slate-300 light:bg-white sm:p-5 xl:col-span-1">
+        <motion.section {...cardAnimation} className="col-span-2 min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-3 light:border-slate-300 light:bg-white sm:p-5">
           <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400 light:text-indigo-700">
             <User className="h-3.5 w-3.5" aria-hidden="true" />
             {t("techProfitTitle")}
@@ -374,7 +375,7 @@ export default function Reports() {
       </div>
 
       {/* Session History */}
-      <div className="flex min-h-56 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-3 sm:min-h-44 sm:gap-4 sm:p-5 print:block">
+      <div className="finance-history flex min-h-56 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-3 sm:min-h-[26rem] sm:gap-4 sm:p-5 print:block">
         <div className="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
           <div className="flex items-center gap-3 flex-wrap">
             <button
@@ -557,21 +558,6 @@ export function PrintTable({
 
   const columns: DataGridColumn<RecordItem>[] = useMemo(
     () => [
-      {
-        key: "index",
-        header: "#",
-        headerLabel: "#",
-        width: "56px",
-        minWidth: 56,
-        sortable: false,
-        filterable: false,
-        hideable: false,
-        render: (_r, idx) => (
-          <span className="font-bold text-slate-400 light:text-slate-600 tabular-nums">
-            {formatDigits(idx + 1)}
-          </span>
-        ),
-      },
       {
         key: "dateIn",
         header: language === "ar" ? "البدء" : "Start",
@@ -778,7 +764,7 @@ export function PrintTable({
         setPage(0);
       } }}
       className="flex flex-1 flex-col sm:min-h-24 print:block"
-      viewportClassName="max-h-[55dvh] overscroll-contain sm:min-h-24 sm:max-h-none sm:flex-1"
+      viewportClassName="max-h-[55dvh] overscroll-contain sm:min-h-64 sm:max-h-none sm:flex-1"
       viewportLabel={language === "ar" ? "سجل الجلسات" : "Session history"}
       defaultDensity="compact"
       onRowClick={onRowClick}
@@ -805,7 +791,7 @@ export function PrintTable({
       rowClassName={(r) => {
         const isMissingDateOut = !r.Date_out || r.Date_out.toString().trim() === "";
         return isMissingDateOut
-          ? "bg-amber-950/40 light:bg-amber-100/90 text-white light:text-slate-900 border-s-4 border-s-amber-500"
+          ? "bg-amber-950/40 light:bg-amber-100/90 text-white light:text-slate-900 relative before:absolute before:inset-y-0 before:start-0 before:w-1 before:bg-amber-500 before:pointer-events-none"
           : "hover:bg-[var(--shell-hover)] text-[var(--shell-text)]";
       }}
       emptyMessage="No session records found matching current query or filters."
