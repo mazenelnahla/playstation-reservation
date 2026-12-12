@@ -1,8 +1,29 @@
+import { getVenue } from "./setup.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 import { getDb } from "../db.js";
 
 const router = express.Router();
+
+router.put("/app-name", async (req, res) => {
+  const { userId, password, nameEn, nameAr } = req.body ?? {};
+  if (![nameEn, nameAr].every(value => typeof value === "string" && value.trim() && value.length <= 100)) {
+    return res.sendStatus(400);
+  }
+  const db = getDb();
+  const admin = typeof userId === "string" &&
+    db.prepare("SELECT password FROM users WHERE id = ? AND isAdmin = 1").get(userId);
+  if (!admin || typeof password !== "string" || !await bcrypt.compare(password, admin.password)) {
+    return res.sendStatus(403);
+  }
+  db.prepare(`
+    INSERT INTO venueSettings (id, nameEn, nameAr) VALUES (1, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET nameEn = excluded.nameEn, nameAr = excluded.nameAr
+  `).run(nameEn.trim(), nameAr.trim());
+  const venue = getVenue();
+  req.app.locals.onVenueConfigured?.(venue);
+  res.json({ nameEn: venue.nameEn, nameAr: venue.nameAr });
+});
 
 // Reset Database (Admin only, retains admin users & default categories)
 router.post("/reset-database", async (req, res) => {

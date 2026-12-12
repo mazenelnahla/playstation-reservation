@@ -20,6 +20,7 @@ import adminRouter from "./routes/admin.js";
 
 export async function startServer({ port, host, staticDir, desktopToken, onVenueConfigured }) {
   const app = express();
+  app.locals.onVenueConfigured = onVenueConfigured;
   app.locals.desktop = Boolean(desktopToken);
 
   if (desktopToken) {
@@ -45,7 +46,11 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
       next();
     });
   } else {
-    app.get("/api/setup", (_req, res) => res.sendStatus(404));
+    app.get("/api/setup", (_req, res) => {
+      const venue = getVenue();
+      if (!venue) return res.sendStatus(404);
+      res.json({ venue: { nameEn: venue.nameEn, nameAr: venue.nameAr } });
+    });
   }
 
   app.use(express.json());

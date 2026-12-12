@@ -1,7 +1,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import { v4 as uuidv4 } from "uuid";
-import { getDb } from "../db.js";
+import { getDb, normalizeLogin } from "../db.js";
 
 const router = express.Router();
 
@@ -20,13 +20,14 @@ router.get("/", (req, res) => {
 router.post("/", async (req, res) => {
   try {
     const db = getDb();
-    const { email, name, password, isAdmin } = req.body;
+    const { name, password, isAdmin } = req.body;
+    const email = normalizeLogin(req.body.username ?? req.body.email);
 
     if (!email || !name || !password) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const existingUser = db.prepare("SELECT * FROM users WHERE email = ?").get(email);
+    const existingUser = db.prepare("SELECT * FROM users WHERE normalize_login(email) = ?").get(email);
     if (existingUser) {
       return res.status(409).json({ error: "This username or email is already in use" });
     }
@@ -56,17 +57,16 @@ router.post("/", async (req, res) => {
 router.put("/:id", async (req, res) => {
   try {
     const db = getDb();
-    const { name, email, isAdmin, password } = req.body;
+    const { name, isAdmin, password } = req.body;
+    const email = normalizeLogin(req.body.username ?? req.body.email);
     const now = new Date().toISOString();
 
-    // Check duplicate email for other user
-    if (email) {
-      const existing = db
-        .prepare("SELECT * FROM users WHERE email = ? AND id != ?")
-        .get(email, req.params.id);
-      if (existing) {
-        return res.status(409).json({ error: "This username or email is already in use" });
-      }
+    if (!email) return res.status(400).json({ error: "Username or email is required" });
+    const existing = db
+      .prepare("SELECT * FROM users WHERE normalize_login(email) = ? AND id != ?")
+      .get(email, req.params.id);
+    if (existing) {
+      return res.status(409).json({ error: "This username or email is already in use" });
     }
 
     if (password && password.trim() !== "") {

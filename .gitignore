@@ -32,7 +32,7 @@ Thumbs.db
 *.db-journal
 *.sqlite
 *.sqlite3
-data
+/data
 server/*.db
 
 # Vite cache & temp files

@@ -17,7 +17,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
   const { t, formatDigits } = useLanguage();
   const [activeReceiptSession, setActiveReceiptSession] = useState<DataRecord | null>(null);
   const [snackSession, setSnackSession] = useState<DataRecord | null>(null);
-  const [alertedSessions, setAlertedSessions] = useState<Set<number>>(new Set());
   const [categoryTab, setCategoryTab] = useState<string>("ALL");
 
   // Filter only ongoing active sessions (where Date_out is empty)
@@ -57,38 +56,6 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-
-  // Play audio alert chime when 5 minutes remain
-  useEffect(() => {
-    activeSessions.forEach((session) => {
-      const rawDateIn = session.Date_in || session.startTime;
-      const startTime = rawDateIn ? new Date(rawDateIn).getTime() : Date.now();
-      const bookedHours = parseFloat(session.ModelName || "1") || 1;
-      const durationMs = bookedHours * 60 * 60 * 1000;
-      const remainingMs = startTime + durationMs - Date.now();
-      const isWarning5Mins = remainingMs > 0 && remainingMs <= 5 * 60 * 1000;
-
-      if (isWarning5Mins && !alertedSessions.has(session.id)) {
-        setAlertedSessions((prev) => new Set(prev).add(session.id));
-        try {
-          const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.setValueAtTime(880, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.5);
-          gain.gain.setValueAtTime(0.3, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + 0.5);
-        } catch (e) {
-          console.warn("Web Audio API not allowed or supported yet:", e);
-        }
-      }
-    });
-  }, [activeSessions, alertedSessions]);
 
   return (
     <div className="space-y-4">

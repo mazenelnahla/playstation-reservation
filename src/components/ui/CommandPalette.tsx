@@ -25,7 +25,7 @@ interface CommandItem {
 }
 
 interface CommandPaletteProps {
-  open: boolean;
+  sectionRef: React.Ref<HTMLElement>;
   onClose: () => void;
   isAdmin: boolean;
   theme: "dark" | "light";
@@ -34,7 +34,7 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({
-  open,
+  sectionRef,
   onClose,
   isAdmin,
   theme,
@@ -156,23 +156,14 @@ export function CommandPalette({
   }, [items, query]);
 
   useEffect(() => {
-    if (open) {
-      setQuery("");
-      setSelectedIndex(0);
-      inputRef.current?.focus();
-    }
-  }, [open]);
+    inputRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     setSelectedIndex(0);
   }, [query]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      onClose();
-      return;
-    }
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIndex((prev) => (filtered.length ? (prev + 1) % filtered.length : 0));
@@ -200,72 +191,72 @@ export function CommandPalette({
 
   let flatIdx = -1;
 
-  if (!open) return null;
-
   return (
     <section
+      ref={sectionRef}
       id="shell-quick-jump"
       aria-label={isAr ? "انتقال سريع" : "Quick jump"}
       onKeyDown={handleKeyDown}
-      className="mb-4 rounded-xl border border-[var(--shell-border)] bg-[var(--shell-elevated)]"
+      className="app-shell-navbar-bubble w-[min(23rem,calc(100vw-7rem))]"
     >
-    <div className="flex items-center gap-3 px-4 py-3 border-b app-shell-divider">
-      <Search className="h-4 w-4 text-[var(--shell-text-muted)] shrink-0" />
-      <input
-        ref={inputRef}
-        type="text"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder={
-          isAr ? "ابحث عن صفحة أو إجراء..." : "Jump to page or run action..."
-        }
-        className="app-shell-bare-input w-full text-sm focus:outline-none"
-      />
-      <kbd className="app-shell-kbd text-[10px] font-mono px-1.5 py-0.5 rounded">
-        ESC
-      </kbd>
-    </div>
+      <div className="flex items-center gap-2.5 px-3 py-2.5 border-b app-shell-divider">
+        <Search className="h-4 w-4 text-[var(--shell-text-muted)] shrink-0" />
+        <input
+          ref={inputRef}
+          type="text"
+          aria-label={isAr ? "ابحث عن صفحة أو إجراء" : "Search pages and actions"}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={
+            isAr ? "ابحث عن صفحة أو إجراء..." : "Jump to page or run action..."
+          }
+          className="app-shell-bare-input min-w-0 flex-1 text-sm focus:outline-none"
+        />
+        <kbd className="app-shell-kbd text-[10px] font-mono px-1.5 py-0.5 rounded">
+          ESC
+        </kbd>
+      </div>
 
-    <div className="max-h-80 overflow-y-auto shell-scroll p-2 space-y-3">
-      {grouped.length === 0 ? (
-        <div className="py-8 text-center text-xs text-[var(--shell-text-muted)]">
-          {isAr ? "لا توجد نتائج مطابقة" : "No matching commands"}
-        </div>
-      ) : (
-        grouped.map(([group, groupItems]) => (
-          <div key={group} className="space-y-1">
-            <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
-              {group}
-            </div>
-            {groupItems.map((item) => {
-              flatIdx += 1;
-              const currentIdx = flatIdx;
-              const active = currentIdx === selectedIndex;
-              const Icon = item.Icon;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onMouseEnter={() => setSelectedIndex(currentIdx)}
-                  onClick={() => {
-                    item.action();
-                    onClose();
-                  }}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-start transition-colors ${
-                    active
-                      ? "bg-[var(--shell-active-bg)] text-[var(--shell-active-text)] font-medium"
-                      : "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              );
-            })}
+      <div className="max-h-[min(20rem,55dvh)] space-y-2 overflow-y-auto overscroll-contain shell-scroll p-2">
+        {grouped.length === 0 ? (
+          <div className="py-8 text-center text-xs text-[var(--shell-text-muted)]">
+            {isAr ? "لا توجد نتائج مطابقة" : "No matching commands"}
           </div>
-        ))
-      )}
-    </div>
+        ) : (
+          grouped.map(([group, groupItems]) => (
+            <div key={group} className="space-y-1">
+              <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
+                {group}
+              </div>
+              {groupItems.map((item) => {
+                flatIdx += 1;
+                const currentIdx = flatIdx;
+                const active = currentIdx === selectedIndex;
+                const Icon = item.Icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onMouseEnter={() => setSelectedIndex(currentIdx)}
+                    onClick={() => {
+                      item.action();
+                      onClose();
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-start transition-colors ${
+                      active
+                        ? "bg-[var(--shell-active-bg)] text-[var(--shell-active-text)] font-medium"
+                        : "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ))
+        )}
+      </div>
     </section>
   );
 }

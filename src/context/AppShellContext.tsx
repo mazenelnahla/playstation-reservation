@@ -4,8 +4,6 @@ interface AppShellContextValue {
   sidebarOpen: boolean;
   setSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   toggleSidebar: () => void;
-  commandOpen: boolean;
-  setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const AppShellContext = createContext<AppShellContextValue | null>(null);
@@ -21,7 +19,6 @@ function getInitialSidebarState(): boolean {
 
 export function AppShellProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(getInitialSidebarState);
-  const [commandOpen, setCommandOpen] = useState<boolean>(false);
 
   const toggleSidebar = useCallback(() => {
     setSidebarOpen((prev) => {
@@ -55,15 +52,9 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Global keyboard shortcuts: Cmd/Ctrl+K (Quick Jump), [ (Left Sidebar)
+  // Global keyboard shortcut: [ (Left Sidebar)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setCommandOpen((prev) => !prev);
-        return;
-      }
-
       const target = e.target as HTMLElement | null;
       const isTyping =
         target &&
@@ -90,8 +81,6 @@ export function AppShellProvider({ children }: { children: ReactNode }) {
         sidebarOpen,
         setSidebarOpen,
         toggleSidebar,
-        commandOpen,
-        setCommandOpen,
       }}
     >
       {children}

@@ -383,6 +383,8 @@ html.light a.primary * {
 /* User Profile Picture Avatar Initial Letter Styling */
 .user-avatar-letter,
 html.light .user-avatar-letter,
+html.light .profile-settings .avatar-circle > .user-avatar-letter,
+html.light .profile-settings button svg.user-avatar-letter,
 html.light a .user-avatar-letter,
 html.light a:hover .user-avatar-letter,
 html.light button .user-avatar-letter,
@@ -805,7 +807,7 @@ textarea:focus-visible,
 select:focus,
 select:focus-visible {
   outline: none;
-  border-color: #6366f1 !important;
+  border-color: var(--field-focus-border, #6366f1) !important;
 }
 
 /* Button hover effects */
@@ -1000,36 +1002,57 @@ html.dark table tbody tr:hover {
     min-height: auto !important;
   }
 
+  body:has(#session-receipt) > :has(#print-area) {
+    display: none !important;
+  }
+
+  body > :has(#session-receipt),
+  .session-receipt:has(#session-receipt) {
+    position: static !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    scrollbar-gutter: auto;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
   /* Hide EVERYTHING by default */
   body * {
     display: none !important;
   }
 
   /* Re-show the print area and all its descendants */
-  #print-area,
-  #print-area * {
+  :is(#print-area, #session-receipt),
+  :is(#print-area, #session-receipt) * {
     display: revert !important;
   }
 
+  #session-receipt .receipt-logo,
+  #session-receipt .receipt-logo > div {
+    display: grid !important;
+    place-items: center;
+  }
+
   /* Force background colors/gradients and icons to render cleanly when printing */
-  #print-area * {
+  :is(#print-area, #session-receipt) * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
   .no-print,
-  #print-area .no-print,
-  #print-area .no-print * {
+  :is(#print-area, #session-receipt) .no-print,
+  :is(#print-area, #session-receipt) .no-print * {
     display: none !important;
   }
 
-  /* CRUCIAL: also re-show all ancestors so #print-area stays in the tree */
-  body *:has(#print-area) {
+  /* CRUCIAL: also re-show all ancestors so :is(#print-area, #session-receipt) stays in the tree */
+  body *:has(:is(#print-area, #session-receipt)) {
     display: revert !important;
   }
 
   /* Clean white printable receipt layout */
-  #print-area {
+  :is(#print-area, #session-receipt) {
     position: absolute !important;
     left: 0;
     top: 0;
@@ -1045,13 +1068,13 @@ html.dark table tbody tr:hover {
     color: #000000 !important;
   }
 
-  #print-area div,
-  #print-area section,
-  #print-area span,
-  #print-area h2,
-  #print-area h4,
-  #print-area p,
-  #print-area strong {
+  :is(#print-area, #session-receipt) div,
+  :is(#print-area, #session-receipt) section,
+  :is(#print-area, #session-receipt) span,
+  :is(#print-area, #session-receipt) h2,
+  :is(#print-area, #session-receipt) h4,
+  :is(#print-area, #session-receipt) p,
+  :is(#print-area, #session-receipt) strong {
     background-color: transparent !important;
     background-image: none !important;
     color: #000000 !important;
@@ -1184,6 +1207,31 @@ html.light .app-shell-chrome {
   color: var(--shell-text);
 }
 
+.app-shell-navbar-bubble {
+  position: absolute;
+  inset-block-start: calc(100% + 0.625rem);
+  inset-inline-end: 0;
+  border: 1px solid var(--shell-border);
+  border-radius: 0.875rem;
+  background: var(--shell-elevated);
+  color: var(--shell-text);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 22%);
+}
+
+.app-shell-navbar-bubble::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.325rem;
+  inset-inline-end: 0.75rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  transform: rotate(45deg);
+  border-top: 1px solid var(--shell-border);
+  border-left: 1px solid var(--shell-border);
+  background: inherit;
+  pointer-events: none;
+}
+
 aside.app-shell-panel {
   border: 0;
   border-radius: 0;
@@ -1199,6 +1247,51 @@ aside.app-shell-panel {
   .app-shell-workspace {
     border: 0;
     border-radius: 0;
+  }
+}
+
+.app-shell-mobile-drawer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--shell-text);
+  overflow: hidden;
+}
+
+.app-shell-mobile-drawer::backdrop {
+  background: rgb(0 0 0 / 55%);
+  backdrop-filter: blur(4px);
+}
+
+.app-shell-mobile-drawer .app-shell-mobile-drawer-panel {
+  width: min(18rem, calc(100% - 3rem));
+  border: 0;
+  border-inline-end: 1px solid var(--shell-border);
+  border-radius: 0;
+  background: var(--shell-elevated);
+  padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
+  --drawer-offset: -100%;
+}
+
+.app-shell-mobile-drawer[dir="rtl"] .app-shell-mobile-drawer-panel {
+  --drawer-offset: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-shell-mobile-drawer[open] .app-shell-mobile-drawer-panel {
+    animation: mobile-drawer-enter 180ms ease-out;
+  }
+
+  @keyframes mobile-drawer-enter {
+    from { transform: translateX(var(--drawer-offset)); }
+    to { transform: translateX(0); }
   }
 }
 
@@ -1375,6 +1468,7 @@ html.light .app-shell-sidebar-divider {
 
   .app-shell-header,
   .app-shell-panel,
+  .app-shell-mobile-drawer,
   .app-shell-mobile-nav {
     display: none !important;
   }
@@ -1558,4 +1652,35 @@ html.dark button {
   .profile-settings-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.admin-panel { container: admin / inline-size; }
+.admin-card { container: admin-card / inline-size; }
+.admin-add { grid-template-columns: minmax(0, 1fr) auto; }
+.admin-add > :first-child { grid-column: 1 / -1; }
+
+@container admin-card (min-width: 25rem) {
+  .admin-add { grid-template-columns: minmax(0, 1fr) minmax(7rem, 31%) auto; }
+  .admin-add > :first-child { grid-column: auto; }
+}
+
+@container admin-card (min-width: 38rem) {
+  .admin-menu-add { grid-template-columns: 2fr 1.2fr 1fr auto; }
+  .admin-menu-add > * { grid-column: auto; min-width: 0; }
+}
+
+@container admin (min-width: 36rem) {
+  .admin-tab { flex-direction: row; gap: .5rem; padding: .625rem .75rem; font-size: .875rem; }
+  .admin-tab-short { display: none; }
+  .admin-tab-full { display: inline; }
+}
+
+@container admin (min-width: 52rem) {
+  .admin-heading { flex-direction: row; align-items: center; justify-content: space-between; }
+  .admin-system { grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr); }
+  .admin-system > form { grid-row: span 2; }
+}
+
+@container admin (min-width: 58rem) {
+  .admin-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

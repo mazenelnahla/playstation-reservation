@@ -8,7 +8,6 @@ import {
   Clock,
   Gamepad2,
   MessageCircle,
-  Search as SearchIcon,
   Trash2,
   User,
   ArrowDown,
@@ -25,7 +24,6 @@ import {
   MaintenanceLog,
 } from "./DataHandle/storage";
 import { useLanguage } from "./context/LanguageContext";
-import Input from "./components/ui/Input";
 import Button from "./components/ui/Button";
 import DataGrid, { type DataGridColumn } from "./components/ui/DataGrid";
 import DeleteDialog from "./components/Dialog/DeleteDialog";
@@ -58,8 +56,13 @@ function getEndDate(record: RecordItem): string {
   return getSessionDate(record.endTime || record.Date_out);
 }
 
+const cardAnimation = {
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0 },
+};
+
 export default function Reports() {
-  const { t, language, formatDigits } = useLanguage();
+  const { t, language, formatDigits, formatWholeNumber } = useLanguage();
   const isAr = language === "ar";
 
   const [records, setRecords] = useState<RecordItem[]>([]);
@@ -205,9 +208,9 @@ export default function Reports() {
   }
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="flex min-h-full flex-col gap-3 sm:h-full sm:gap-5 print:block print:h-auto">
       {/* Unified Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
+      <div className="flex shrink-0 flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/10 light:border-slate-200 pb-5">
         <div>
           <h1 className="text-2xl font-bold text-white light:text-slate-900 tracking-tight">
             {isAr ? "المالية والأرشيف" : "Finance & History"}
@@ -260,36 +263,35 @@ export default function Reports() {
       </div>
 
       {/* Financial KPI Cards */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid shrink-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         {/* Today */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-slate-500/30 light:border-slate-300 p-5"
+          {...cardAnimation}
+          className="relative min-w-0 overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-slate-500/30 light:border-slate-300 p-3 sm:p-5"
         >
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400 light:text-slate-700 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" /> {t("todaysNetProfit")}
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-500/20 light:bg-slate-100 text-slate-300 light:text-slate-800">
-              {todayStr}
+              {formatDigits(todayStr)}
             </span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {formatDigits(netToday.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+          <div className="text-lg sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5 [overflow-wrap:anywhere]">
+            {t("currencyUnit")} {formatWholeNumber(netToday)}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-x-1">
               <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {formatDigits(todayGross.toFixed(2))}</span>
+              <span className="font-semibold text-slate-200 light:text-slate-900">{t("currencyUnit")} {formatWholeNumber(todayGross)}</span>
             </div>
             {todayExpense > 0 && (
-              <div className="flex justify-between text-red-400 light:text-red-600">
+              <div className="flex flex-wrap justify-between gap-x-1 text-red-400 light:text-red-600">
                 <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {formatDigits(todayExpense.toFixed(2))}</span>
+                <span className="font-semibold">- {t("currencyUnit")} {formatWholeNumber(todayExpense)}</span>
               </div>
             )}
-            <div className="flex justify-between text-slate-300 light:text-slate-700 font-semibold">
+            <div className="flex flex-wrap justify-between gap-x-1 text-slate-300 light:text-slate-700 font-semibold">
               <span>{t("completedSessionsCount")}</span>
               <span>{formatDigits(todayRecords.length)} {t("sessionsCount")}</span>
             </div>
@@ -298,12 +300,10 @@ export default function Reports() {
 
         {/* Selected Period */}
         <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.04 }}
-          className="relative overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-white/15 light:border-slate-300 p-5"
+          {...cardAnimation}
+          className="relative min-w-0 overflow-hidden rounded-2xl bg-slate-900 light:bg-white border border-white/15 light:border-slate-300 p-3 sm:p-5"
         >
-          <div className="flex items-center justify-between mb-1.5">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400 light:text-amber-700 flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" /> {t("monthNetProfit")}
             </span>
@@ -311,28 +311,28 @@ export default function Reports() {
               {selectedMonth === "ALL" ? (isAr ? "الكل" : "All") : formatDigits(selectedMonth)}
             </span>
           </div>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5">
-            EGP {formatDigits(netPeriod.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+          <div className="text-lg sm:text-3xl font-extrabold text-white light:text-slate-900 my-1.5 [overflow-wrap:anywhere]">
+            {t("currencyUnit")} {formatWholeNumber(netPeriod)}
           </div>
           <div className="text-[11px] text-slate-400 light:text-slate-600 space-y-1 pt-2 border-t border-white/10 light:border-slate-200">
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-x-1">
               <span>{t("grossRevenue")}</span>
-              <span className="font-semibold text-slate-200 light:text-slate-900">EGP {formatDigits(periodGross.toFixed(2))}</span>
+              <span className="font-semibold text-slate-200 light:text-slate-900">{t("currencyUnit")} {formatWholeNumber(periodGross)}</span>
             </div>
             {periodExpense > 0 && (
-              <div className="flex justify-between text-red-400 light:text-red-600">
+              <div className="flex flex-wrap justify-between gap-x-1 text-red-400 light:text-red-600">
                 <span>{t("equipmentRepairs")}</span>
-                <span className="font-semibold">- EGP {formatDigits(periodExpense.toFixed(2))}</span>
+                <span className="font-semibold">- {t("currencyUnit")} {formatWholeNumber(periodExpense)}</span>
               </div>
             )}
-            <div className="flex justify-between text-amber-300 light:text-amber-700 font-semibold">
+            <div className="flex flex-wrap justify-between gap-x-1 text-amber-300 light:text-amber-700 font-semibold">
               <span>{t("completedSessionsCount")}</span>
               <span>{formatDigits(periodRecords.length)} {t("sessionsCount")}</span>
             </div>
           </div>
         </motion.div>
 
-        <section className="min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-5 light:border-slate-300 light:bg-white md:col-span-2 xl:col-span-1">
+        <motion.section {...cardAnimation} className="col-span-2 min-w-0 rounded-2xl border border-white/15 bg-slate-900 p-3 light:border-slate-300 light:bg-white sm:p-5 xl:col-span-1">
           <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-400 light:text-indigo-700">
             <User className="h-3.5 w-3.5" aria-hidden="true" />
             {t("techProfitTitle")}
@@ -359,36 +359,23 @@ export default function Reports() {
                         {tech.name}
                       </span>
                       <span className="block text-[10px] leading-tight text-slate-400 light:text-slate-600">
-                        {formatDigits(tech.count)} {t("sessionsCount")} · {formatDigits(percent.toFixed(1))}%
+                        {formatDigits(tech.count)} {t("sessionsCount")} · {formatWholeNumber(percent)}%
                       </span>
                     </div>
                     <span className="shrink-0 whitespace-nowrap font-semibold tabular-nums text-indigo-400 light:text-indigo-700">
-                      EGP {formatDigits(tech.total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}
+                      {t("currencyUnit")} {formatWholeNumber(tech.total)}
                     </span>
                   </li>
                 );
               })}
             </ol>
           )}
-        </section>
+        </motion.section>
       </div>
 
       {/* Session History */}
-      <div className="min-w-0 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
-          <div className="relative flex-1 max-w-sm">
-            <Input
-              className="w-full h-10 text-sm pl-9"
-              placeholder={t("searchPlaceholder")}
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(0);
-              }}
-            />
-            <SearchIcon className="w-4 h-4 absolute left-3 top-3 text-slate-400 pointer-events-none" />
-          </div>
-
+      <div className="flex min-h-56 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-3 sm:min-h-44 sm:gap-4 sm:p-5 print:block">
+        <div className="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
           <div className="flex items-center gap-3 flex-wrap">
             <button
               type="button"
@@ -416,6 +403,9 @@ export default function Reports() {
 
         <PrintTable
           filtered={filteredRecords}
+          query={query}
+          setQuery={setQuery}
+          refreshData={refreshData}
           page={page}
           setPage={setPage}
           PAGE_SIZE={PAGE_SIZE}
@@ -434,14 +424,8 @@ export default function Reports() {
 
       <DeleteDialog
         open={!!confirmDelete}
-        onOpenChange={(open) => !open && setConfirmDelete(null)}
-        setItems={setRecords}
-        handleDeleteRecord={setConfirmDelete}
-        confirmDeleteRecordAction={confirmDeleteRecordAction}
-        setConfirmDelete={setConfirmDelete}
-        confirmDelete={confirmDelete}
-        Button={Button}
-        Trash2={Trash2}
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={confirmDeleteRecordAction}
       />
 
       <DataEntryDialog
@@ -545,7 +529,10 @@ function formatCompactDateTime(dateStr: string | undefined) {
 }
 
 interface PrintTableProps {
+  refreshData: () => Promise<void>;
   filtered: RecordItem[];
+  query: string;
+  setQuery: (value: string) => void;
   page: number;
   setPage: React.Dispatch<React.SetStateAction<number>>;
   PAGE_SIZE: number;
@@ -556,14 +543,17 @@ interface PrintTableProps {
 }
 
 export function PrintTable({
+  refreshData,
   filtered,
+  query,
+  setQuery,
   page,
   setPage,
   PAGE_SIZE,
   handleDeleteRecord,
   onRowClick,
 }: PrintTableProps) {
-  const { t, language, formatDigits } = useLanguage();
+  const { t, language, formatDigits, formatWholeNumber } = useLanguage();
 
   const columns: DataGridColumn<RecordItem>[] = useMemo(
     () => [
@@ -692,7 +682,7 @@ export function PrintTable({
             .includes(filterText.toLowerCase()),
         render: (r) => (
           <span className="font-extrabold text-indigo-400 light:text-indigo-600 tabular-nums whitespace-nowrap">
-            {r.MaintinancePrice ? `EGP ${formatDigits(r.MaintinancePrice)}` : "—"}
+            {r.MaintinancePrice ? `${t("currencyUnit")} ${formatWholeNumber(parsePrice(r.MaintinancePrice))}` : "—"}
           </span>
         ),
       },
@@ -770,19 +760,26 @@ export function PrintTable({
         ),
       },
     ],
-    [t, language, formatDigits, handleDeleteRecord]
+    [t, language, formatDigits, formatWholeNumber, handleDeleteRecord]
   );
 
   return (
     <DataGrid
       data={filtered}
+      bulkDelete={{ remove: (record) => deleteRecord(record.id), refresh: refreshData }}
       columns={columns}
       rowKey={(r) => r.id}
       page={page}
       onPageChange={setPage}
       defaultPageSize={PAGE_SIZE}
-      searchable={false}
-      cardsOnSmallScreens
+      searchPlaceholder={t("searchPlaceholder")}
+      externalSearch={{ value: query, onChange: (value) => {
+        setQuery(value);
+        setPage(0);
+      } }}
+      className="flex flex-1 flex-col sm:min-h-24 print:block"
+      viewportClassName="max-h-[55dvh] overscroll-contain sm:min-h-24 sm:max-h-none sm:flex-1"
+      viewportLabel={language === "ar" ? "سجل الجلسات" : "Session history"}
       defaultDensity="compact"
       onRowClick={onRowClick}
       printId="print-area"
@@ -799,7 +796,7 @@ export function PrintTable({
             <div className="text-xs text-slate-700">
               Total Revenue:{" "}
               <span className="font-bold text-slate-700">
-                EGP {formatDigits(totalProfit.toFixed(2))}
+                {t("currencyUnit")} {formatWholeNumber(totalProfit)}
               </span>
             </div>
           </div>

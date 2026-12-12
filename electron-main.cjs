@@ -49,7 +49,7 @@ function registerWindowsActions(url) {
         typeof alert?.title !== "string" || typeof alert?.body !== "string" ||
         !Notification.isSupported()) return;
 
-    const notification = new Notification({ title: alert.title, body: alert.body, silent: true });
+    const notification = new Notification({ title: alert.title, body: alert.body, silent: alert.sound !== true });
     notifications.add(notification);
     notification.on("click", showWindow);
     for (const eventName of ["click", "close", "failed"]) {

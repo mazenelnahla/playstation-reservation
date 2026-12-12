@@ -40,7 +40,7 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
       const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
       const payload = isLogin
         ? { email: formData.email.trim(), password: formData.password }
-        : formData;
+        : { ...formData, email: formData.email.trim().toLowerCase() };
 
       const response = await fetch(endpoint, {
         method: "POST",
@@ -191,14 +191,14 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
               </motion.div>
             )}
 
-            {/* Email Field */}
+            {/* Username or email */}
             <motion.div
               initial={{ x: -20, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               transition={{ delay: !isLogin ? 0.5 : 0.4 }}
             >
               <label className="block text-xs sm:text-sm font-medium text-slate-200 light:text-slate-700 mb-1">
-                {t(isLogin ? "loginLabel" : "emailLabel")}
+                {t("loginLabel")}
               </label>
               <div className="relative">
                 <Mail
@@ -206,12 +206,14 @@ const Login = ({ theme = "dark", toggleTheme }: LoginProps) => {
                   size={18}
                 />
                 <input
-                  type={isLogin ? "text" : "email"}
-                  autoComplete={isLogin ? "username" : "email"}
+                  type="text"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoComplete="username"
                   name="email"
                   value={formData.email}
                   onChange={handleInputChange}
-                  placeholder={t(isLogin ? "loginLabel" : "emailPlaceholder")}
+                  placeholder={t("loginLabel")}
                   required
                   className={`w-full ${isRtl ? "pr-9 sm:pr-10 pl-3" : "pl-9 sm:pl-10 pr-3"} py-2 sm:py-3 bg-slate-800/80 light:bg-slate-50 border border-white/10 light:border-slate-300 rounded-lg text-white light:text-slate-900 text-sm placeholder-slate-400 light:placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-all`}
                 />

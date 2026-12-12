@@ -1,16 +1,17 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
+import { AppLogo } from "../../config/appConfig";
 import { NavLink } from "react-router-dom";
 import {
   Archive,
   Gamepad2,
-  KeyRound,
   LogOut,
   Shield,
   User,
   Users,
   Wrench,
+  X,
 } from "./Icons";
-import { openLicenseDialog, type LicenseStatus } from "../LicenseGuard";
+import { SubscriptionSummary } from "./SubscriptionSummary";
 import { useLanguage } from "../../context/LanguageContext";
 
 interface NavItemConfig {
@@ -26,7 +27,6 @@ interface AppSidebarProps {
   onCloseMobile: () => void;
   isAdmin: boolean;
   activeSessionsCount?: number;
-  license: LicenseStatus | null;
   onLogout: () => void;
 }
 
@@ -35,28 +35,27 @@ export function AppSidebar({
   onCloseMobile,
   isAdmin,
   activeSessionsCount = 0,
-  license,
   onLogout,
 }: AppSidebarProps) {
   const { language, isRtl, t, formatDigits } = useLanguage();
   const isAr = language === "ar";
-  const licenseLabel = isAr ? "الترخيص" : "Licence";
-  const planName = license?.planName || (isAr ? "نشط" : "Active");
-  const remaining = license?.daysRemaining;
-  const expiryLabel = remaining == null
-    ? (isAr ? "ترخيص مدى الحياة" : "Lifetime licence")
-    : (isAr ? `متبقٍ ${formatDigits(remaining)} يوم` : `${remaining} days remaining`);
+  const drawerRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && window.innerWidth < 1024) {
-        onCloseMobile();
-      }
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const syncDrawer = () => {
+      const shouldShow = open && !desktop.matches;
+      if (shouldShow && !drawer.open) drawer.showModal();
+      if (!shouldShow && drawer.open) drawer.close();
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, onCloseMobile]);
+
+    syncDrawer();
+    desktop.addEventListener("change", syncDrawer);
+    return () => desktop.removeEventListener("change", syncDrawer);
+  }, [open]);
 
   const workspaceItems: NavItemConfig[] = [
     {
@@ -124,33 +123,11 @@ export function AppSidebar({
               {items.map((item) => renderLink(item, collapsed, mobile))}
             </div>
           ))}
-
         </div>
 
         <div className={`app-shell-sidebar-divider flex shrink-0 flex-col gap-1 border-t app-shell-divider pt-3 ${collapsed ? "items-center" : ""}`}>
           {renderLink({ to: "/Profile", label: t("profile"), Icon: User }, collapsed, mobile)}
-          {license && (
-            <button
-              type="button"
-              onClick={() => {
-                if (mobile) onCloseMobile();
-                openLicenseDialog();
-              }}
-              aria-haspopup="dialog"
-              aria-label={`${licenseLabel} · ${planName} · ${expiryLabel}`}
-              title={`${planName} · ${expiryLabel}`}
-              className={`app-shell-nav-item flex min-h-11 items-center gap-2 rounded-xl text-start ${collapsed ? "mx-auto w-10 justify-center" : "w-full border app-shell-divider p-2.5"}`}
-            >
-              <KeyRound className="h-[18px] w-[18px] shrink-0 text-amber-400 light:text-amber-700" />
-              {!collapsed && (
-                <span className="min-w-0 space-y-0.5">
-                  <span className="block text-sm font-semibold [overflow-wrap:anywhere]">{licenseLabel} · {planName}</span>
-                  <span className="block text-xs text-[var(--shell-text-muted)]">{expiryLabel}</span>
-                  <span className="block text-xs text-[var(--shell-active-text)]">{isAr ? "تغيير الخطة" : "Switch plan"}</span>
-                </span>
-              )}
-            </button>
-          )}
+          <SubscriptionSummary collapsed={collapsed} onOpen={mobile ? onCloseMobile : undefined} />
           <button
             type="button"
             onClick={onLogout}
@@ -179,11 +156,35 @@ export function AppSidebar({
         {renderNavigation(!open)}
       </aside>
 
-      {open && (
-        <aside dir={isRtl ? "rtl" : "ltr"} className="app-shell-panel flex max-h-[38dvh] shrink-0 flex-col border-b app-shell-divider p-2 lg:hidden">
+      <dialog
+        ref={drawerRef}
+        dir={isRtl ? "rtl" : "ltr"}
+        aria-labelledby="mobile-nav-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          onCloseMobile();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onCloseMobile();
+        }}
+        className="app-shell-mobile-drawer lg:hidden"
+      >
+        <div className="app-shell-panel app-shell-mobile-drawer-panel flex h-full min-h-0 flex-col p-4">
+          <div className="mb-4 flex shrink-0 items-center gap-2">
+            <AppLogo className="h-5 w-5 shrink-0" iconClassName="h-5 w-5" />
+            <h2 id="mobile-nav-title" className="min-w-0 flex-1 truncate text-sm font-semibold">{t("appName")}</h2>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label={isAr ? "إغلاق القائمة" : "Close navigation"}
+              className="app-shell-btn grid h-10 w-10 shrink-0 place-items-center rounded-lg"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
           {renderNavigation(false, true)}
-        </aside>
-      )}
+        </div>
+      </dialog>
     </>
   );
 }
