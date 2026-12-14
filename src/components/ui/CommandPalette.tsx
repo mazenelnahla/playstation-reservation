@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
   Archive,
@@ -25,7 +26,7 @@ interface CommandItem {
 }
 
 interface CommandPaletteProps {
-  sectionRef: React.Ref<HTMLElement>;
+  triggerRef: React.RefObject<HTMLButtonElement>;
   onClose: () => void;
   isAdmin: boolean;
   theme: "dark" | "light";
@@ -34,7 +35,7 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({
-  sectionRef,
+  triggerRef,
   onClose,
   isAdmin,
   theme,
@@ -45,6 +46,7 @@ export function CommandPalette({
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const isAr = language === "ar";
 
@@ -155,9 +157,16 @@ export function CommandPalette({
     );
   }, [items, query]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    const trigger = triggerRef.current;
+    dialog.showModal();
     inputRef.current?.focus();
-  }, []);
+    return () => {
+      dialog.close();
+      trigger?.focus();
+    };
+  }, [triggerRef]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -192,71 +201,82 @@ export function CommandPalette({
   let flatIdx = -1;
 
   return (
-    <section
-      ref={sectionRef}
+    <dialog
+      ref={dialogRef}
       id="shell-quick-jump"
       aria-label={isAr ? "انتقال سريع" : "Quick jump"}
       onKeyDown={handleKeyDown}
-      className="app-shell-navbar-bubble w-[min(23rem,calc(100vw-7rem))]"
+      onCancel={onClose}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none border-0 bg-transparent px-4 pb-4 pt-[12vh] backdrop:bg-black/60 backdrop:backdrop-blur-sm"
     >
-      <div className="flex items-center gap-2.5 px-3 py-2.5 border-b app-shell-divider">
-        <Search className="h-4 w-4 text-[var(--shell-text-muted)] shrink-0" />
-        <input
-          ref={inputRef}
-          type="text"
-          aria-label={isAr ? "ابحث عن صفحة أو إجراء" : "Search pages and actions"}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={
-            isAr ? "ابحث عن صفحة أو إجراء..." : "Jump to page or run action..."
-          }
-          className="app-shell-bare-input min-w-0 flex-1 text-sm focus:outline-none"
-        />
-        <kbd className="app-shell-kbd text-[10px] font-mono px-1.5 py-0.5 rounded">
-          ESC
-        </kbd>
-      </div>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.97, y: -8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.16 }}
+        className="app-shell-popover mx-auto flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl"
+      >
+        <div className="flex items-center gap-3 px-4 py-3 border-b app-shell-divider">
+          <Search className="h-4 w-4 text-[var(--shell-text-muted)] shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            aria-label={isAr ? "ابحث عن صفحة أو إجراء" : "Search pages and actions"}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={
+              isAr ? "ابحث عن صفحة أو إجراء..." : "Jump to page or run action..."
+            }
+            className="app-shell-bare-input min-w-0 flex-1 text-sm focus:outline-none"
+          />
+          <kbd className="app-shell-kbd text-[10px] font-mono px-1.5 py-0.5 rounded">
+            ESC
+          </kbd>
+        </div>
 
-      <div className="max-h-[min(20rem,55dvh)] space-y-2 overflow-y-auto overscroll-contain shell-scroll p-2">
-        {grouped.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[var(--shell-text-muted)]">
-            {isAr ? "لا توجد نتائج مطابقة" : "No matching commands"}
-          </div>
-        ) : (
-          grouped.map(([group, groupItems]) => (
-            <div key={group} className="space-y-1">
-              <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
-                {group}
-              </div>
-              {groupItems.map((item) => {
-                flatIdx += 1;
-                const currentIdx = flatIdx;
-                const active = currentIdx === selectedIndex;
-                const Icon = item.Icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onMouseEnter={() => setSelectedIndex(currentIdx)}
-                    onClick={() => {
-                      item.action();
-                      onClose();
-                    }}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-start transition-colors ${
-                      active
-                        ? "bg-[var(--shell-active-bg)] text-[var(--shell-active-text)] font-medium"
-                        : "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
+        <div className="max-h-80 space-y-3 overflow-y-auto overscroll-contain shell-scroll p-2">
+          {grouped.length === 0 ? (
+            <div className="py-8 text-center text-xs text-[var(--shell-text-muted)]">
+              {isAr ? "لا توجد نتائج مطابقة" : "No matching commands"}
             </div>
-          ))
-        )}
-      </div>
-    </section>
+          ) : (
+            grouped.map(([group, groupItems]) => (
+              <div key={group} className="space-y-1">
+                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--shell-text-muted)]">
+                  {group}
+                </div>
+                {groupItems.map((item) => {
+                  flatIdx += 1;
+                  const currentIdx = flatIdx;
+                  const active = currentIdx === selectedIndex;
+                  const Icon = item.Icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseEnter={() => setSelectedIndex(currentIdx)}
+                      onClick={() => {
+                        item.action();
+                        onClose();
+                      }}
+                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-start transition-colors ${
+                        active
+                          ? "bg-[var(--shell-active-bg)] text-[var(--shell-active-text)] font-medium"
+                          : "text-[var(--shell-text-secondary)] hover:bg-[var(--shell-hover)]"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))
+          )}
+        </div>
+      </motion.div>
+    </dialog>
   );
 }

@@ -1,13 +1,6 @@
 import { getLicenseStatus } from "../routes/license.js";
 
 export function licenseGuardMiddleware(req, res, next) {
-  if (
-    req.path.startsWith("/api/db") ||
-    req.path.startsWith("/api/license")
-  ) {
-    return next();
-  }
-
   try {
     const status = getLicenseStatus();
     if (status.status === "tampered") {

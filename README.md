@@ -74,7 +74,7 @@ npm start
 
 On Windows, run `npm run server` and `npm run dev` in separate terminals after installation. Open [localhost:5173](http://localhost:5173). Vite forwards `/api` requests to the [Express server](http://localhost:3001).
 
-- **First run** — Select a language and activate the installation with a valid subscription. On an empty development database, the server prints the initial administrator credentials in its terminal. Change the password in Profile Settings.
+- **First run** — Open the app from the development machine, select a language, enter the venue names, and create your administrator account. Activate the installation with a valid subscription, then add your stations in Admin settings.
 - **Data location** — Development uses `data/` by default. Set `PLAYSTATION_DATA_DIR` before starting the server to use a separate directory.
 - **Ports** — If you change the API port using `PORT`, update the proxy target in [vite.config.ts](vite.config.ts) as well.
 
@@ -93,6 +93,8 @@ On Windows, run `npm run server` and `npm run dev` in separate terminals after i
 2. Distribute `release/PlayStation-Lounge-Setup-<version>-x64.exe`. The installer includes Electron, the local server, and SQLite.
 3. Launch the app and enter the venue name in English and Arabic. Optionally select a PNG, JPEG, or ICO logo. Create the first administrator account if prompted. Existing installations retain their accounts.
 4. Select a subscription plan, send the request code to the seller, and enter the returned license key. Sign in with the administrator account.
+
+New installations start with an empty database. Add your stations in **Admin settings** after signing in.
 
 Administrators can later change both names under **Admin settings → System & License → App name**. Enter the administrator password to save.
 

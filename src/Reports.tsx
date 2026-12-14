@@ -6,7 +6,6 @@ import {
   Calendar,
   CalendarRange,
   Clock,
-  Gamepad2,
   MessageCircle,
   Trash2,
   User,
@@ -76,7 +75,6 @@ export default function Reports() {
   // Search & table state
   const [query, setQuery] = useState("");
   const [showTodayOnly, setShowTodayOnly] = useState(false);
-  const [showMissingOut, setShowMissingOut] = useState(false);
   const [page, setPage] = useState(0);
   const PAGE_SIZE = 10;
 
@@ -167,9 +165,6 @@ export default function Reports() {
         if (showTodayOnly) return startDate === todayStr;
         return selectedMonth === "ALL" || startDate.slice(0, 7) === selectedMonth;
       })
-      .filter((r) =>
-        showMissingOut ? !r.Date_out || r.Date_out.toString().trim() === "" : true,
-      )
       .filter((r) => includesAllFields(r, query, isAr))
       .slice();
 
@@ -181,7 +176,7 @@ export default function Reports() {
       return db - da;
     });
     return arr;
-  }, [records, selectedMonth, showTodayOnly, todayStr, showMissingOut, query, isAr]);
+  }, [records, selectedMonth, showTodayOnly, todayStr, query, isAr]);
 
   // Staff / technician breakdown
   const techBreakdown = useMemo(() => {
@@ -375,33 +370,7 @@ export default function Reports() {
       </div>
 
       {/* Session History */}
-      <div className="finance-history flex min-h-56 min-w-0 flex-1 flex-col gap-3 rounded-2xl bg-slate-900/90 light:bg-white border border-white/10 light:border-slate-300 p-3 sm:min-h-[26rem] sm:gap-4 sm:p-5 print:block">
-        <div className="flex shrink-0 flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 light:border-slate-200 pb-4">
-          <div className="flex items-center gap-3 flex-wrap">
-            <button
-              type="button"
-              onClick={() => {
-                setShowMissingOut((s) => !s);
-                setPage(0);
-              }}
-              className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold transition-all ${
-                showMissingOut
-                  ? "bg-amber-500 text-slate-950 border-amber-400"
-                  : "bg-slate-800/80 light:bg-slate-100 text-slate-200 light:text-slate-800 border-white/10 light:border-slate-300 hover:bg-slate-700/80"
-              }`}
-            >
-              <Gamepad2 className="h-4 w-4" />
-              <span>{t("underMaintenance")}</span>
-            </button>
-
-            <span className="text-xs font-semibold text-slate-400 light:text-slate-600">
-              {t("showingRecords")}{" "}
-              <span className="text-white light:text-slate-900 font-bold">{formatDigits(filteredRecords.length)}</span>{" "}
-              {t("records")}
-            </span>
-          </div>
-        </div>
-
+      <div className="flex w-full min-h-56 min-w-0 flex-1 flex-col sm:min-h-[26rem] print:block">
         <PrintTable
           filtered={filteredRecords}
           query={query}
@@ -709,7 +678,7 @@ export function PrintTable({
                 {formatDigits(date)}
               </span>
               {time && (
-                <span className="text-[11px] font-mono text-indigo-400 light:text-indigo-600">
+                <span className="text-[11px] font-mono status-success">
                   {formatDigits(time)}
                 </span>
               )}

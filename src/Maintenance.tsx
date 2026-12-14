@@ -260,13 +260,13 @@ export default function Maintenance() {
         >
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-semibold text-[var(--staff-label)] flex items-center gap-1.5">
-              <CheckCircle className="w-4 h-4 text-slate-400" /> {t("fixedRestored")}
+              <CheckCircle className="w-4 h-4 status-success" /> {t("fixedRestored")}
             </span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-500/20 text-slate-300 border border-slate-500/30">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 status-success border border-emerald-500/30">
               {t("ready")}
             </span>
           </div>
-          <div className="text-2xl font-bold text-[var(--shell-text)] tracking-tight my-1 tabular-nums">
+          <div className="text-2xl font-bold status-success tracking-tight my-1 tabular-nums">
             {formatDigits(repairedCount)} <span className="text-xs font-normal text-[var(--staff-muted)]">{t("activeCount")}</span>
           </div>
         </motion.div>
@@ -297,7 +297,7 @@ export default function Maintenance() {
                 <div className="font-bold text-[var(--shell-text)] flex items-center gap-2">
                   <span
                     className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      isDown ? "bg-amber-500 animate-ping" : "bg-indigo-500"
+                      isDown ? "bg-amber-500 animate-ping" : "bg-emerald-500"
                     }`}
                   />
                   <span className="truncate">{log.deviceName}</span>
@@ -331,7 +331,7 @@ export default function Maintenance() {
                   className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors inline-flex items-center gap-1 ${
                     isDown
                       ? "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
-                      : "bg-indigo-500/15 text-indigo-300 light:text-indigo-700 border-indigo-500/35 hover:bg-indigo-500/25"
+                      : "bg-emerald-500/10 status-success border-emerald-500/30 hover:bg-emerald-500/20"
                   }`}
                   title="Click to toggle status"
                 >
@@ -479,7 +479,7 @@ export default function Maintenance() {
                 onClick={() => setStatus("Repaired / Fixed")}
                 className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-all ${
                   status === "Repaired / Fixed"
-                    ? "bg-indigo-600 text-white border-indigo-500 shadow-md shadow-slate-500/20"
+                    ? "bg-emerald-700 text-white border-emerald-600 shadow-md shadow-emerald-500/20"
                     : "bg-slate-800 text-slate-400 border-white/10 hover:bg-slate-700"
                 }`}
               >

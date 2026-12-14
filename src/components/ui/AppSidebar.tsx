@@ -126,8 +126,8 @@ export function AppSidebar({
         </div>
 
         <div className={`app-shell-sidebar-divider flex shrink-0 flex-col gap-1 border-t app-shell-divider pt-3 ${collapsed ? "items-center" : ""}`}>
-          {renderLink({ to: "/Profile", label: t("profile"), Icon: User }, collapsed, mobile)}
           <SubscriptionSummary collapsed={collapsed} onOpen={mobile ? onCloseMobile : undefined} />
+          {renderLink({ to: "/Profile", label: t("profile"), Icon: User }, collapsed, mobile)}
           <button
             type="button"
             onClick={onLogout}

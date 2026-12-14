@@ -60,7 +60,7 @@ export default function HomePage() {
     );
 
   const metrics = [
-    { label: t("activeSessionsCard"), value: activeCount, Icon: Timer, tone: "emerald" },
+    { label: t("activeSessionsCard"), value: activeCount, Icon: Timer, tone: "blue" },
     {
       label: t("currentCapacityCard"),
       value: `${Math.min(100, Math.round((activeCount / 10) * 100))}%`,
@@ -71,7 +71,7 @@ export default function HomePage() {
       label: t("completedTodayCard"),
       value: completedToday.length,
       Icon: CheckCircle2,
-      tone: "blue",
+      tone: "emerald",
     },
     {
       label: t("todaysRevenue"),

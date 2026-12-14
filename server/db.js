@@ -2,8 +2,6 @@ import Database from "better-sqlite3";
 import path from "path";
 import fs from "fs";
 import { dataDir } from "./utils/dataDirectory.js";
-import bcrypt from "bcryptjs";
-import { v4 as uuidv4 } from "uuid";
 
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
@@ -31,7 +29,7 @@ export function checkIsDbInitialized() {
   return isDbInitialized && fs.existsSync(dbPath);
 }
 
-export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
+export function initializeDatabase() {
   const database = getDb();
 
   database.exec(`
@@ -168,32 +166,6 @@ export async function initializeDatabase({ seedDefaultAdmin = true } = {}) {
         GROUP BY normalize_login(email) HAVING COUNT(*) = 1
       )
   `);
-
-  try {
-    const count = database.prepare("SELECT COUNT(*) as count FROM users").get();
-    if (seedDefaultAdmin && count.count === 0) {
-      const defaultPassword = await bcrypt.hash("123456", 10);
-      const adminId = uuidv4();
-      const now = new Date().toISOString();
-      database.prepare(
-        "INSERT INTO users (id, email, name, password, isAdmin, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).run(adminId, "admin@admin.com", "Admin Staff", defaultPassword, 1, now, now);
-      console.log("🔑 Default admin user seeded: admin@admin.com / 123456");
-    }
-
-    const vCount = database.prepare("SELECT COUNT(*) as count FROM stations").get();
-    if (vCount.count === 0) {
-      const insertStation = database.prepare("INSERT INTO stations (name, stationType) VALUES (?, ?)");
-      insertStation.run("PS5 #1", "PS5 Station");
-      insertStation.run("PS5 #2", "PS5 Station");
-      insertStation.run("PS4 #1", "PS4 Station");
-      insertStation.run("VIP Room #1", "VIP Room");
-      insertStation.run("Gaming PC #1", "Gaming PC");
-      console.log("🎮 Default station categories seeded with Station Types");
-    }
-  } catch (err) {
-    console.error("Failed to seed default admin or device categories:", err);
-  }
 
   isDbInitialized = true;
 }

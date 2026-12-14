@@ -298,8 +298,9 @@ export default function DetailedSessionReceipt({
               </Button>
               <Button
                 type="button"
+                variant="success"
                 onClick={handleConfirmCheckout}
-                className="flex-1 min-w-fit h-10 text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-bold flex items-center justify-center gap-2 shadow-lg shadow-slate-600/30"
+                className="flex-1 min-w-fit h-10 text-xs font-bold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30"
               >
                 <Check className="w-4 h-4" />
                 {isAr ? "تأكيد الحساب والإنهاء" : "Confirm Checkout"}

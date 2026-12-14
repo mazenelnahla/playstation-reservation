@@ -18,10 +18,12 @@ import usersRouter from "./routes/users.js";
 import { createSetupRouter, getVenue } from "./routes/setup.js";
 import adminRouter from "./routes/admin.js";
 
+const loopbackAddresses = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+const loopbackOrigin = /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/i;
+
 export async function startServer({ port, host, staticDir, desktopToken, onVenueConfigured }) {
   const app = express();
   app.locals.onVenueConfigured = onVenueConfigured;
-  app.locals.desktop = Boolean(desktopToken);
 
   if (desktopToken) {
     app.use((req, res, next) => {
@@ -30,10 +32,8 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
       }
       next();
     });
-  } else {
-    app.use(cors());
   }
-  await initializeDatabase({ seedDefaultAdmin: !desktopToken });
+  initializeDatabase();
 
   if (desktopToken) {
     let configured = Boolean(getVenue());
@@ -46,11 +46,20 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
       next();
     });
   } else {
-    app.get("/api/setup", (_req, res) => {
-      const venue = getVenue();
-      if (!venue) return res.sendStatus(404);
-      res.json({ venue: { nameEn: venue.nameEn, nameAr: venue.nameAr } });
+    app.use("/api/setup", (req, res, next) => {
+      if (req.method !== "POST") return next();
+      const peer = req.socket.remoteAddress;
+      // Vite appends the connecting client's address when it proxies setup requests.
+      const client = req.get("X-Forwarded-For")?.split(",").at(-1)?.trim() ?? peer;
+      const origin = req.get("Origin");
+      if (!loopbackAddresses.has(peer) || !loopbackAddresses.has(client)) {
+        return res.sendStatus(403);
+      }
+      if (origin && !loopbackOrigin.test(origin)) return res.sendStatus(403);
+      next();
     });
+    app.use("/api/setup", createSetupRouter(onVenueConfigured, { allowVenueSetupWithAdmin: false }));
+    app.use(cors());
   }
 
   app.use(express.json());
@@ -62,10 +71,7 @@ export async function startServer({ port, host, staticDir, desktopToken, onVenue
   app.use("/api/license", licenseRouter);
 
   // Subscription license guard middleware
-  app.use((req, res, next) => {
-    if (/^\/api(?:\/|$)/i.test(req.path)) return licenseGuardMiddleware(req, res, next);
-    next();
-  });
+  app.use("/api", licenseGuardMiddleware);
 
   // API Routes
   app.use("/api", sessionsRouter);

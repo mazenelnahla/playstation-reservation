@@ -25,6 +25,8 @@ import { getAvatarColorClass } from "../../lib/avatarColors";
 import type { ResolvedTheme, ThemePreference } from "../../lib/theme";
 import { CommandPalette } from "./CommandPalette";
 
+const navbarPopover = "app-shell-popover absolute end-0 z-50 mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl p-2 space-y-1";
+
 export type ActiveAlertItem = {
   id: number;
   stationName: string;
@@ -85,7 +87,7 @@ export function HeaderNavbar({
     : `${alertCount} active ${alertCount === 1 ? "alert" : "alerts"}`;
 
   useEffect(() => {
-    if (!openSection) return;
+    if (!openSection || openSection === "search") return;
 
     const dismissOutside = (event: Event) => {
       const target = event.target;
@@ -108,7 +110,6 @@ export function HeaderNavbar({
       event.preventDefault();
       if (event.repeat) return;
       setOpenSection(commandOpen ? null : "search");
-      if (commandOpen) searchButton.current?.focus();
     };
 
     window.addEventListener("keydown", handleSearchShortcut);
@@ -186,6 +187,7 @@ export function HeaderNavbar({
               type="button"
               ref={searchButton}
               onClick={() => setOpenSection(commandOpen ? null : "search")}
+              aria-haspopup="dialog"
               data-active={commandOpen}
               aria-expanded={commandOpen}
               aria-controls={commandOpen ? "shell-quick-jump" : undefined}
@@ -198,11 +200,8 @@ export function HeaderNavbar({
             </button>
             {commandOpen && (
               <CommandPalette
-                sectionRef={bubbleRef}
-                onClose={() => {
-                  setOpenSection(null);
-                  searchButton.current?.focus();
-                }}
+                triggerRef={searchButton}
+                onClose={() => setOpenSection(null)}
                 isAdmin={isAdmin}
                 theme={theme}
                 toggleTheme={onToggleTheme}
@@ -233,11 +232,11 @@ export function HeaderNavbar({
                 ref={bubbleRef}
                 id="shell-session-alerts"
                 aria-labelledby="shell-session-alerts-title"
-                className="app-shell-navbar-bubble w-[min(22rem,calc(100vw-4.5rem))] space-y-2.5 p-3"
+                className={`${navbarPopover} w-[min(21rem,calc(100vw-4.5rem))]`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-1.5 border-b app-shell-divider pb-2">
-                  <h2 id="shell-session-alerts-title" className="flex items-center gap-2 text-sm font-semibold">
-                    <Bell className="h-4 w-4" aria-hidden="true" />
+                <div className="flex flex-wrap items-center justify-between gap-1.5 border-b app-shell-divider px-2.5 py-2">
+                  <h2 id="shell-session-alerts-title" className="flex items-center gap-2 text-xs font-semibold">
+                    <Bell className="h-3.5 w-3.5" aria-hidden="true" />
                     {isAr ? "تنبيهات الجلسات" : "Session alerts"}
                   </h2>
                   <div className="flex items-center gap-2">
@@ -245,7 +244,7 @@ export function HeaderNavbar({
                       type="button"
                       onClick={onToggleAlerts}
                       aria-pressed={alertsEnabled}
-                      className="app-shell-btn inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs"
+                      className="inline-flex min-h-8 items-center gap-1.5 rounded-xl px-2 text-xs hover:bg-[var(--shell-hover)]"
                     >
                       {alertsEnabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
                       {alertsEnabled ? (isAr ? "الصوت مفعّل" : "Sound on") : (isAr ? "الصوت مكتوم" : "Muted")}
@@ -257,16 +256,16 @@ export function HeaderNavbar({
                         alertsButton.current?.focus();
                       }}
                       aria-label={isAr ? "إغلاق التنبيهات" : "Close notifications"}
-                      className="app-shell-btn grid h-8 w-8 place-items-center rounded-lg"
+                      className="grid h-8 w-8 place-items-center rounded-xl hover:bg-[var(--shell-hover)]"
                     >
-                      <X className="h-4 w-4" />
+                      <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
                 {permission === "default" && (
                   <button
                     type="button"
-                    className="app-shell-btn w-full rounded-lg p-2 text-start text-xs"
+                    className="w-full rounded-xl px-2.5 py-2 text-start text-xs hover:bg-[var(--shell-hover)]"
                     onClick={async () => {
                       const result = await requestBrowserNotificationPermission();
                       if (result !== "unsupported") setPermission(result);
@@ -276,29 +275,29 @@ export function HeaderNavbar({
                   </button>
                 )}
                 {permission === "denied" && (
-                  <p className="text-xs text-[var(--shell-text-muted)]">
+                  <p className="px-2.5 py-2 text-[11px] text-[var(--shell-text-muted)]">
                     {isAr ? "الإشعارات محظورة في إعدادات المتصفح" : "Notifications are blocked in browser settings."}
                   </p>
                 )}
                 {alertCount === 0 ? (
-                  <p className="flex items-center gap-2 rounded-lg border app-shell-divider px-3 py-2 text-sm text-[var(--shell-text-muted)]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <p className="flex items-center gap-2.5 px-2.5 py-2 text-xs status-success">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     {isAr ? "لا توجد تنبيهات نشطة" : "No active session alerts"}
                   </p>
                 ) : (
-                  <ul className="grid max-h-[min(20rem,50dvh)] gap-2 overflow-y-auto overscroll-contain shell-scroll">
+                  <ul className="grid grid-cols-1 max-h-[min(20rem,50dvh)] gap-1 overflow-y-auto overscroll-contain shell-scroll">
                     {activeAlerts.map((alert) => (
                       <li
                         key={`${alert.id}-${alert.type}`}
-                        className={`flex min-w-0 gap-2 rounded-lg border p-2.5 ${alert.type === "overdue"
-                          ? "border-red-500/30 bg-red-500/10 text-red-300 light:text-red-800"
-                          : "border-amber-500/30 bg-amber-500/10 text-amber-300 light:text-amber-900"}`}
+                        className={`flex min-w-0 gap-2.5 rounded-xl px-2.5 py-2 ${alert.type === "overdue"
+                          ? "bg-red-500/10 text-red-300 light:text-red-800"
+                          : "bg-amber-500/10 text-amber-300 light:text-amber-900"}`}
                       >
-                        <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                            <p className="break-words text-sm font-semibold text-[var(--shell-text)]">{alert.stationName}</p>
-                            <p className="shrink-0 text-xs font-semibold">
+                            <p className="min-w-0 break-words text-xs font-semibold text-[var(--shell-text)]">{alert.stationName}</p>
+                            <p className="text-[11px] font-semibold">
                               {alert.type === "overdue"
                                 ? (isAr ? "انتهى الوقت" : "Time up")
                                 : (isAr
@@ -306,7 +305,7 @@ export function HeaderNavbar({
                                   : `${alert.remainingMinutes} min left`)}
                             </p>
                           </div>
-                          <p className="break-words text-xs text-[var(--shell-text-secondary)]">{alert.customerName}</p>
+                          <p className="break-words text-[11px] text-[var(--shell-text-muted)]">{alert.customerName}</p>
                         </div>
                       </li>
                     ))}
@@ -323,7 +322,7 @@ export function HeaderNavbar({
               onClick={() => setOpenSection(accountOpen ? null : "account")}
               data-active={accountOpen}
               className="app-shell-btn flex h-9 w-9 items-center justify-center gap-1.5 rounded-lg sm:h-8 sm:w-auto sm:px-2"
-              aria-label={isAr ? "خيارات الحساب" : "Account options"}
+              aria-label={isAr ? "قائمة الحساب" : "Account menu"}
               aria-expanded={accountOpen}
               aria-controls={accountOpen ? "shell-account-options" : undefined}
             >
@@ -336,61 +335,93 @@ export function HeaderNavbar({
               <section
                 ref={bubbleRef}
                 id="shell-account-options"
-                aria-label={isAr ? "خيارات الحساب" : "Account options"}
-                className="app-shell-navbar-bubble w-[min(16rem,calc(100vw-1.25rem))] space-y-1 p-2"
+                aria-label={isAr ? "قائمة الحساب" : "Account menu"}
+                className={`${navbarPopover} w-52`}
               >
+                <div className="px-2.5 py-2 border-b app-shell-divider">
+                  <div className="text-xs font-semibold truncate">{username}</div>
+                  <div className="text-[11px] text-[var(--shell-text-muted)]">
+                    {isAdmin
+                      ? isAr
+                        ? "مدير النظام"
+                        : "Administrator"
+                      : isAr
+                        ? "موظف"
+                        : "Staff"}
+                  </div>
+                </div>
+
                 <Link
                   to="/Profile"
                   onClick={() => setOpenSection(null)}
-                  className="app-shell-btn flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm"
+                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
                 >
-                  <User className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {t("profileTitle")}
+                  <User className="h-3.5 w-3.5" />
+                  <span>{t("profile")}</span>
                 </Link>
+
                 <button
                   type="button"
-                  onClick={toggleLanguage}
-                  aria-label={isAr ? "التبديل إلى الإنجليزية" : "Switch to Arabic"}
-                  className="app-shell-btn flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm"
+                  onClick={() => {
+                    toggleLanguage();
+                    setOpenSection(null);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs hover:bg-[var(--shell-hover)]"
                 >
-                  <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {t("switchLanguage")}
+                  <span className="flex items-center gap-2.5">
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>{isAr ? "اللغة" : "Language"}</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[var(--shell-text-muted)]">
+                    {isAr ? "EN" : "AR"}
+                  </span>
                 </button>
-                <fieldset className="mt-1 min-w-0 space-y-1.5 border-t app-shell-divider px-2.5 pt-2 pb-1">
-                  <legend className="sr-only">{isAr ? "المظهر" : "Theme"}</legend>
-                  <span aria-hidden="true" className="text-xs font-medium text-[var(--shell-text-muted)]">{isAr ? "المظهر" : "Theme"}</span>
-                  <div className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--shell-workspace)] p-1">
-                    {([
-                      { value: "system", label: isAr ? "النظام" : "System" },
-                      { value: "light", label: isAr ? "فاتح" : "Light" },
-                      { value: "dark", label: isAr ? "داكن" : "Dark" },
-                    ] as const).map(({ value, label }) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => onSelectTheme(value)}
-                        aria-pressed={themePreference === value}
-                        data-active={themePreference === value}
-                        className="app-shell-btn min-h-8 rounded-md px-1 text-xs"
-                      >
-                        {label}
-                      </button>
-                    ))}
+
+                <div className="px-2.5 py-2 space-y-1.5">
+                  <div className="text-[11px] font-medium text-[var(--shell-text-muted)]">
+                    {isAr ? "المظهر" : "Theme"}
                   </div>
-                </fieldset>
-                <div className="border-t app-shell-divider pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenSection(null);
-                      onLogout();
-                    }}
-                    className="app-shell-btn app-shell-sign-out flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-start text-sm"
-                  >
-                    <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    {isAr ? "تسجيل الخروج" : "Sign Out"}
-                  </button>
+                  <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/20 light:bg-slate-200/70 p-1">
+                    {(
+                      [
+                        { id: "system", label: isAr ? "النظام" : "System" },
+                        { id: "light", label: isAr ? "فاتح" : "Light" },
+                        { id: "dark", label: isAr ? "داكن" : "Dark" },
+                      ] as const
+                    ).map((opt) => {
+                      const active = themePreference === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => onSelectTheme(opt.id)}
+                          className={`px-2 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                            active
+                              ? "bg-indigo-600 text-white"
+                              : "text-[var(--shell-text-muted)] hover:bg-[var(--shell-hover)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenSection(null);
+                    onLogout();
+                  }}
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium hover:bg-red-500/10 transition-colors ${
+                    theme === "light" ? "text-red-600" : "text-red-400"
+                  }`}
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>{isAr ? "تسجيل الخروج" : "Sign Out"}</span>
+                </button>
               </section>
             )}
           </div>

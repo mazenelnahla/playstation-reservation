@@ -109,7 +109,7 @@ export default function AdminPage() {
     name: string;
   } | null>(null);
   const [techPassword, setTechPassword] = useState("");
-  const [resetMsg, setResetMsg] = useState("");
+  const [resetMsg, setResetMsg] = useState<{ success: boolean; text: string } | null>(null);
 
   const fetchAll = async () => {
     try {
@@ -209,7 +209,7 @@ export default function AdminPage() {
 
   const handleResetDatabase = async () => {
     if (!techPassword.trim()) return;
-    setResetMsg("");
+    setResetMsg(null);
     const res = await fetch("/api/admin/reset-database", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -218,10 +218,10 @@ export default function AdminPage() {
     const data = await res.json();
     if (res.ok) {
       setTechPassword("");
-      setResetMsg(isAr ? "تمت إعادة تعيين قاعدة البيانات" : "Database reset complete");
+      setResetMsg({ success: true, text: isAr ? "تمت إعادة تعيين قاعدة البيانات" : "Database reset complete" });
       fetchAll();
     } else {
-      setResetMsg(data.error || "Reset failed");
+      setResetMsg({ success: false, text: data.error || "Reset failed" });
     }
   };
 
@@ -574,7 +574,11 @@ export default function AdminPage() {
                 {isAr ? "إعادة تعيين" : "Reset Database"}
               </button>
             </div>
-            {resetMsg && <div className="text-xs text-amber-400 light:text-amber-700 font-medium">{resetMsg}</div>}
+            {resetMsg && (
+              <div role="status" className={`text-xs font-medium ${resetMsg.success ? "status-success" : "text-red-400 light:text-red-700"}`}>
+                {resetMsg.text}
+              </div>
+            )}
           </div>
         </div>
       )}

@@ -217,7 +217,7 @@ export function DataGrid<T>({
 
   const [selected, setSelected] = useState<Set<string | number>>(new Set());
   const [deleting, setDeleting] = useState(false);
-  const [deleteMessage, setDeleteMessage] = useState("");
+  const [deleteResult, setDeleteResult] = useState<{ removed: number; failed: number } | null>(null);
   const eligible = bulkDelete ? processedRows.flatMap((row, index) =>
     bulkDelete.canDelete && !bulkDelete.canDelete(row) ? [] : [{ row, key: rowKey(row, index) }]
   ) : [];
@@ -244,7 +244,7 @@ export function DataGrid<T>({
     if (!pendingDelete || !bulkDelete || deleting) return;
     const { targets } = pendingDelete;
     setDeleting(true);
-    setDeleteMessage("");
+    setDeleteResult(null);
     let failed = 0;
     try {
       for (const { row } of targets) {
@@ -256,11 +256,7 @@ export function DataGrid<T>({
       }
       setSelected(new Set());
       await bulkDelete.refresh();
-      const removed = formatDigits(targets.length - failed);
-      const failures = formatDigits(failed);
-      setDeleteMessage(isAr
-        ? `تم حذف ${removed}` + (failed ? `، تعذر حذف ${failures}` : "")
-        : `Deleted ${removed}` + (failed ? ` · Failed to delete ${failures}` : ""));
+      setDeleteResult({ removed: targets.length - failed, failed });
     } finally {
       setPendingDelete(null);
       setDeleting(false);
@@ -303,7 +299,7 @@ export function DataGrid<T>({
     return "justify-start text-start";
   };
 
-  const tracks = bulkDelete ? `44px ${gridTemplateColumns}` : gridTemplateColumns;
+  const tracks = bulkDelete ? `var(--selection-track,) ${gridTemplateColumns}` : gridTemplateColumns;
   const openColumn = visibleColumns.find((col) => col.key === openColMenu?.key);
 
   useLayoutEffect(() => {
@@ -553,7 +549,21 @@ export function DataGrid<T>({
             )}
 
             {bulkDelete && (
-              <span role="status" className={cn("empty:hidden text-xs font-medium", !isAr && "order-first")}>{deleting ? (isAr ? "جارٍ الحذف…" : "Deleting…") : deleteMessage}</span>
+              <span role="status" className={cn("empty:hidden text-xs font-medium", !isAr && "order-first")}>
+                {deleting ? (isAr ? "جارٍ الحذف…" : "Deleting…") : deleteResult && (
+                  <>
+                    {deleteResult.removed > 0 && (
+                      <span className="status-success">{isAr ? "تم حذف" : "Deleted"} {formatDigits(deleteResult.removed)}</span>
+                    )}
+                    {deleteResult.failed > 0 && (
+                      <span className="text-red-400 light:text-red-700">
+                        {deleteResult.removed > 0 && " · "}
+                        {isAr ? "تعذر حذف" : "Failed to delete"} {formatDigits(deleteResult.failed)}
+                      </span>
+                    )}
+                  </>
+                )}
+              </span>
             )}
 
             {(activeFilterCount > 0 || sortCol) && (
@@ -599,7 +609,7 @@ export function DataGrid<T>({
         <div
           role="grid"
           style={{ "--table-min-width": `${minGridWidth + (bulkDelete ? 44 : 0)}px` } as React.CSSProperties}
-          className={`w-full print:!min-w-0 ${
+          className={`w-full [--selection-track:44px] print:[--selection-track:initial] print:!min-w-0 ${
             cardsOnSmallScreens ? "lg:min-w-[var(--table-min-width)]" : "min-w-[var(--table-min-width)]"
           }`}
         >

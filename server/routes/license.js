@@ -4,6 +4,13 @@ import { DAY_MS, getMachineId, verifyLicenseKey } from "../utils/licenseCrypto.j
 
 const router = express.Router();
 
+function getSignedDates({ start, end }) {
+  return {
+    activatedAt: new Date(start).toISOString(),
+    expiresAt: end === null ? null : new Date(end).toISOString(),
+  };
+}
+
 export function getLicenseStatus() {
   const machineId = getMachineId();
   const db = getDb();
@@ -27,26 +34,28 @@ export function getLicenseStatus() {
   }
 
   const { payload } = verification;
-  const activatedAt = new Date(payload.start).toISOString();
-  const expiresAt = payload.end === null ? null : new Date(payload.end).toISOString();
-  const datesChanged = row.activatedAt !== activatedAt || row.expiresAt !== expiresAt;
+  const dates = getSignedDates(payload);
+  if (row.activatedAt !== dates.activatedAt || row.expiresAt !== dates.expiresAt) {
+    return { licensed: false, status: "tampered", machineId, planName: payload.p };
+  }
+
   const now = Date.now();
-  const isExpired = datesChanged || (payload.end !== null && payload.end <= now);
+  const isExpired = payload.end !== null && payload.end <= now;
   const isActive = payload.start <= now && !isExpired;
 
   return {
     licensed: isActive,
-    status: datesChanged ? "tampered" : isExpired ? "expired" : isActive ? "active" : "missing",
+    status: isExpired ? "expired" : isActive ? "active" : "missing",
     machineId,
     planName: payload.p,
     customerName: payload.c || undefined,
-    activatedAt,
-    expiresAt,
-    daysRemaining: isExpired ? 0 : payload.end === null ? null : Math.ceil((payload.end - now) / DAY_MS),
+    ...dates,
+    daysRemaining: payload.end === null ? null : Math.max(0, Math.ceil((payload.end - now) / DAY_MS)),
   };
 }
 
 router.get("/status", (_req, res) => {
+  res.set("Cache-Control", "no-store");
   try {
     res.json(getLicenseStatus());
   } catch (err) {
@@ -74,6 +83,7 @@ router.post("/activate", (req, res) => {
       return res.status(400).json({ error: "Subscription has expired" });
     }
 
+    const { activatedAt, expiresAt } = getSignedDates(payload);
     const db = getDb();
     db.prepare(
       `INSERT INTO app_license (id, licenseKey, planName, customerName, machineId, activatedAt, expiresAt, status)
@@ -91,8 +101,8 @@ router.post("/activate", (req, res) => {
       payload.p,
       payload.c || null,
       payload.m || machineId,
-      new Date(payload.start).toISOString(),
-      payload.end === null ? null : new Date(payload.end).toISOString()
+      activatedAt,
+      expiresAt
     );
 
     res.json(getLicenseStatus());

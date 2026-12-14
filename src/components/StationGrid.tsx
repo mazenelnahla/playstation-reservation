@@ -227,7 +227,7 @@ export default function StationGrid({ sessions, onRefresh, onSaveOut }: StationG
                   </button>
                   <button
                     onClick={() => setActiveReceiptSession(session)}
-                    className="w-1/2 h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
+                    className="w-1/2 h-9 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-1 transition-all"
                   >
                     <CheckCircle className="w-3.5 h-3.5" />
                     {t("checkout")}

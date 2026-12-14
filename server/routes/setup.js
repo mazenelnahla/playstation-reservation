@@ -7,20 +7,22 @@ export function getVenue() {
   return getDb().prepare("SELECT nameEn, nameAr, icon FROM venueSettings WHERE id = 1").get();
 }
 
-export function createSetupRouter(onVenueConfigured) {
+export function createSetupRouter(onVenueConfigured, { allowVenueSetupWithAdmin = true } = {}) {
   const router = express.Router();
   const db = getDb();
   const hasAdmin = () => Boolean(db.prepare("SELECT 1 FROM users WHERE isAdmin = 1 LIMIT 1").get());
 
   router.get("/", (_req, res) => {
     const venue = getVenue();
+    const needsAdmin = !hasAdmin();
+    if (!venue && !needsAdmin && !allowVenueSetupWithAdmin) return res.sendStatus(404);
     res.json({
       venue: venue && {
         nameEn: venue.nameEn,
         nameAr: venue.nameAr,
         logoUrl: venue.icon ? "/api/setup/icon" : undefined,
       },
-      needsAdmin: !hasAdmin(),
+      needsAdmin,
     });
   });
 
@@ -32,6 +34,7 @@ export function createSetupRouter(onVenueConfigured) {
 
   router.post("/", express.json({ limit: "2mb" }), async (req, res) => {
     if (getVenue()) return res.sendStatus(409);
+    if (!allowVenueSetupWithAdmin && hasAdmin()) return res.sendStatus(409);
 
     const { nameEn, nameAr, username, password, icon } = req.body ?? {};
     if (![nameEn, nameAr].every((name) => typeof name === "string" && name.trim() && name.length <= 100)) {
@@ -54,7 +57,9 @@ export function createSetupRouter(onVenueConfigured) {
 
     const save = db.transaction(() => {
       if (getVenue()) return "Setup is already complete.";
-      if (!hasAdmin()) {
+      if (hasAdmin()) {
+        if (!allowVenueSetupWithAdmin) return "Setup is already complete.";
+      } else {
         if (!passwordHash) return "Enter administrator credentials.";
         const login = normalizeLogin(username);
         if (db.prepare("SELECT 1 FROM users WHERE normalize_login(email) = ?").get(login)) {
