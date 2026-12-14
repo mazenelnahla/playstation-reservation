@@ -248,7 +248,6 @@ export default function Maintenance() {
           <div className="text-2xl font-bold text-red-400 tracking-tight my-1 tabular-nums">
             {t("currencyUnit")} {formatWholeNumber(totalExpense)}
           </div>
-          <p className="text-xs text-[var(--staff-muted)]">Automatically subtracted from Gross Profit</p>
         </motion.div>
 
         {/* Repaired / Fixed Devices Card */}
